@@ -1,5 +1,6 @@
 package chatapp.user.ui;
 
+import chatapp.common.service.UserService;
 import chatapp.user.preview.PreviewServer;
 import chatapp.user.ui.account.AccountPage;
 import chatapp.user.ui.auth.ForgotPassword;
@@ -24,7 +25,7 @@ import java.util.Map;
 public final class UserFrame extends JFrame {
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
-    private final PreviewServer server = new PreviewServer();
+    private final UserService server = new PreviewServer();
     private final Auth auth;
     private JPanel workspace;
 
@@ -57,19 +58,19 @@ public final class UserFrame extends JFrame {
 
     /** The workspace signed in as the sample user Maya Chen; used directly by tests. */
     public static JPanel createContent() {
-        PreviewServer server = new PreviewServer();
+        UserService server = new PreviewServer();
         server.signIn(PreviewServer.SAMPLE_USERNAME, PreviewServer.SAMPLE_PASSWORD);
         return createContent(server, () -> {});
     }
 
     /** The workspace for whoever is signed in on {@code server}; {@code onSignOut} runs after signing out. */
-    public static JPanel createContent(PreviewServer server, Runnable onSignOut) {
+    public static JPanel createContent(UserService server, Runnable onSignOut) {
         Ui.install();
         return new Workspace(server, onSignOut);
     }
 
     /** The pre-login flow; {@code onSignIn} runs after a successful sign-in or registration. */
-    public static JPanel createAuth(PreviewServer server, Runnable onSignIn) {
+    public static JPanel createAuth(UserService server, Runnable onSignIn) {
         Ui.install();
         return new Auth(server, onSignIn);
     }
@@ -78,10 +79,10 @@ public final class UserFrame extends JFrame {
     private static final class Auth extends JPanel {
         private final CardLayout pages = new CardLayout();
         private final Login login;
-        private final PreviewServer server;
+        private final UserService server;
         private final Runnable onSignIn;
 
-        Auth(PreviewServer server, Runnable onSignIn) {
+        Auth(UserService server, Runnable onSignIn) {
             this.server = server;
             this.onSignIn = onSignIn;
             setLayout(pages);
@@ -105,14 +106,14 @@ public final class UserFrame extends JFrame {
     }
 
     private static final class Workspace extends JPanel implements Navigator {
-        private final PreviewServer server;
+        private final UserService server;
         private final JPanel content = new JPanel(new CardLayout());
         private final Map<String, JButton> buttons = new LinkedHashMap<>();
         private final JPanel identity = new JPanel(new BorderLayout(10, 0));
         private final Runnable onSignOut;
         private Component current;
 
-        Workspace(PreviewServer server, Runnable onSignOut) {
+        Workspace(UserService server, Runnable onSignOut) {
             super(new BorderLayout());
             this.server = server;
             this.onSignOut = onSignOut;

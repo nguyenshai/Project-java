@@ -1,7 +1,6 @@
 package chatapp.user.ui.chat;
 
-import chatapp.user.preview.PreviewServer;
-import chatapp.user.preview.Views.Message;
+import chatapp.common.dto.user.Views.Message;
 import chatapp.user.ui.shared.Ui;
 import javax.swing.*;
 import java.awt.*;
@@ -24,7 +23,7 @@ import java.util.function.Consumer;
 final class MessagePane extends JScrollPane {
     /** How the history is drawn. {@code focus} is scrolled into view; null scrolls to the newest message. */
     record View(List<Message> messages, boolean group, boolean selecting, Set<Long> selected, Set<Long> matches,
-                Long focus, String footer) {}
+                Long focus, String footer, LocalDate today) {}
 
     private static final int MAX_BUBBLE = 440;
     private final Map<Long, JComponent> rows = new HashMap<>();
@@ -48,7 +47,7 @@ final class MessagePane extends JScrollPane {
             LocalDate d = m.sentAt().toLocalDate();
             if (!d.equals(day)) {
                 day = d;
-                content.add(daySeparator(d));
+                content.add(daySeparator(d, view.today()));
             }
             String status = m == lastMine ? m.delivery().label() : null;
             JComponent row = row(m, view, status, onToggle);
@@ -97,8 +96,7 @@ final class MessagePane extends JScrollPane {
         getViewport().setViewPosition(new Point(0, y));
     }
 
-    private static JComponent daySeparator(LocalDate day) {
-        LocalDate today = PreviewServer.NOW.toLocalDate();
+    private static JComponent daySeparator(LocalDate day, LocalDate today) {
         String text = day.equals(today) ? "Today" : day.equals(today.minusDays(1)) ? "Yesterday" : Ui.DAY.format(day);
         JLabel chip = new JLabel(text) {
             @Override protected void paintComponent(Graphics graphics) {
@@ -143,7 +141,7 @@ final class MessagePane extends JScrollPane {
         }
         stack.add(bubble);
         stack.add(Box.createVerticalStrut(4));
-        JLabel time = Ui.muted(timeText(m) + (status == null ? "" : " · " + status));
+        JLabel time = Ui.muted(timeText(m, view.today()) + (status == null ? "" : " · " + status));
         time.setFont(time.getFont().deriveFont(12f));
         stack.add(time);
         float align = m.mine() ? RIGHT_ALIGNMENT : LEFT_ALIGNMENT;
@@ -181,8 +179,7 @@ final class MessagePane extends JScrollPane {
         return line;
     }
 
-    private static String timeText(Message m) {
-        LocalDate today = PreviewServer.NOW.toLocalDate();
+    private static String timeText(Message m, LocalDate today) {
         return m.sentAt().toLocalDate().equals(today) || m.sentAt().toLocalDate().equals(today.minusDays(1))
             ? Ui.TIME.format(m.sentAt()) : Ui.DAY.format(m.sentAt()) + " · " + Ui.TIME.format(m.sentAt());
     }

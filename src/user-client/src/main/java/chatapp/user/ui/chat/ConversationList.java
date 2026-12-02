@@ -1,14 +1,14 @@
 package chatapp.user.ui.chat;
 
-import chatapp.user.preview.PreviewServer;
-import chatapp.user.preview.Views.Access;
-import chatapp.user.preview.Views.Chat;
+import chatapp.common.dto.user.Views.Access;
+import chatapp.common.dto.user.Views.Chat;
 import chatapp.user.ui.shared.Ui;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -17,7 +17,7 @@ import java.util.function.Consumer;
  * an online dot for private chats, title, last message, time and a lock for encrypted groups.
  */
 final class ConversationList extends JPanel {
-    ConversationList(List<Chat> chats, Long selectedId, Consumer<Chat> onPick) {
+    ConversationList(List<Chat> chats, Long selectedId, LocalDate today, Consumer<Chat> onPick) {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setOpaque(false);
         if (chats.isEmpty()) {
@@ -26,12 +26,12 @@ final class ConversationList extends JPanel {
             add(none);
         }
         for (Chat chat : chats) {
-            add(item(chat, selectedId != null && chat.id() == selectedId, onPick));
+            add(item(chat, selectedId != null && chat.id() == selectedId, today, onPick));
             add(Box.createVerticalStrut(2));
         }
     }
 
-    private static JPanel item(Chat chat, boolean selected, Consumer<Chat> onPick) {
+    private static JPanel item(Chat chat, boolean selected, LocalDate today, Consumer<Chat> onPick) {
         JPanel row = new JPanel(new BorderLayout(10, 0)) {
             @Override protected void paintComponent(Graphics graphics) {
                 Graphics2D g = (Graphics2D) graphics.create();
@@ -67,7 +67,7 @@ final class ConversationList extends JPanel {
         } else {
             top.add(title, BorderLayout.CENTER);
         }
-        JLabel time = Ui.muted(Ui.when(chat.lastActivity(), PreviewServer.NOW.toLocalDate()));
+        JLabel time = Ui.muted(Ui.when(chat.lastActivity(), today));
         time.setFont(time.getFont().deriveFont(12f));
         if (chat.encrypted()) {
             time.setIcon(Ui.icon("lock", 13, Ui.MUTED));

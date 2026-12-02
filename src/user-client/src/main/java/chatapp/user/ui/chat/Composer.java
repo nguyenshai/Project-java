@@ -1,6 +1,6 @@
 package chatapp.user.ui.chat;
 
-import chatapp.user.preview.PreviewServer;
+import chatapp.common.service.UserService;
 import chatapp.user.ui.shared.Ui;
 import javax.swing.*;
 import java.awt.*;
@@ -81,7 +81,7 @@ final class Composer extends JPanel {
             if (open == Panel.SUGGEST) closePanel(); else actions.suggest();
         }));
         buttons.add(Ui.button("Improve", open == Panel.IMPROVE ? Ui.Style.PRIMARY : Ui.Style.SECONDARY, "edit", () -> {
-            if (open == Panel.IMPROVE) closePanel(); else actions.improve(input.getText(), PreviewServer.TONES.getFirst());
+            if (open == Panel.IMPROVE) closePanel(); else actions.improve(input.getText(), UserService.TONES.getFirst());
         }));
         buttons.add(Ui.button("Send", open == Panel.NONE ? Ui.Style.PRIMARY : Ui.Style.SECONDARY, "send", this::send));
         buttons.revalidate();
@@ -126,7 +126,7 @@ final class Composer extends JPanel {
 
     /** Figma C10: the draft and its rewrite in a tone, with Keep original, Try again and Replace draft. */
     void showImprove(String original, String improved, String tone) {
-        JPanel tones = Ui.tabs(tone, PreviewServer.TONES.toArray(String[]::new), t -> actions.improve(original, t));
+        JPanel tones = Ui.tabs(tone, UserService.TONES.toArray(String[]::new), t -> actions.improve(original, t));
         JPanel card = aiCard("edit", "Improve message", tones);
         JPanel compare = new JPanel(new GridLayout(1, 2, 12, 0));
         compare.setOpaque(false);

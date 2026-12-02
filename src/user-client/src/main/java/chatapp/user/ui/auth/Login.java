@@ -1,6 +1,6 @@
 package chatapp.user.ui.auth;
 
-import chatapp.user.preview.PreviewServer;
+import chatapp.common.service.UserService;
 import chatapp.user.preview.ServiceException;
 import chatapp.user.ui.shared.Form;
 import chatapp.user.ui.shared.Ui;
@@ -15,7 +15,7 @@ public final class Login extends AuthCard {
     private final Form form = new Form();
     private final JPanel banner = new JPanel(new BorderLayout());
 
-    public Login(PreviewServer server, Runnable onSignIn, Runnable onRegister, Runnable onForgot) {
+    public Login(UserService server, Runnable onSignIn, Runnable onRegister, Runnable onForgot) {
         super(400);
         brand();
         heading("Sign in", "Chat with your friends and groups.");
@@ -50,7 +50,7 @@ public final class Login extends AuthCard {
         revalidate();
     }
 
-    private void submit(PreviewServer server, Runnable onSignIn) {
+    private void submit(UserService server, Runnable onSignIn) {
         banner.removeAll();
         try {
             server.signIn(form.value("username"), form.value("password"));

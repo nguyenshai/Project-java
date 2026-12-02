@@ -1,13 +1,14 @@
 package chatapp.user.ui.chat;
 
-import chatapp.user.preview.PreviewServer;
-import chatapp.user.preview.Views.SearchHit;
+import chatapp.common.dto.user.Views.SearchHit;
+import chatapp.user.ui.shared.TextSearch;
 import chatapp.user.ui.shared.Ui;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -16,7 +17,8 @@ import java.util.function.Consumer;
  * in bold blue, and time. Opening one jumps to that message in its conversation.
  */
 final class SearchResults extends JPanel {
-    SearchResults(List<SearchHit> hits, String query, Long openMessageId, Consumer<SearchHit> onOpen) {
+    SearchResults(List<SearchHit> hits, String query, Long openMessageId, LocalDate today,
+                  Consumer<SearchHit> onOpen) {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setOpaque(false);
         long chats = hits.stream().mapToLong(SearchHit::conversationId).distinct().count();
@@ -28,12 +30,13 @@ final class SearchResults extends JPanel {
         count.setAlignmentX(LEFT_ALIGNMENT);
         add(count);
         for (SearchHit hit : hits) {
-            add(item(hit, query, openMessageId != null && hit.message().id() == openMessageId, onOpen));
+            add(item(hit, query, openMessageId != null && hit.message().id() == openMessageId, today, onOpen));
             add(Box.createVerticalStrut(2));
         }
     }
 
-    private static JPanel item(SearchHit hit, String query, boolean selected, Consumer<SearchHit> onOpen) {
+    private static JPanel item(SearchHit hit, String query, boolean selected, LocalDate today,
+                                Consumer<SearchHit> onOpen) {
         JPanel row = new JPanel(new BorderLayout(0, 2)) {
             @Override protected void paintComponent(Graphics graphics) {
                 Graphics2D g = (Graphics2D) graphics.create();
@@ -52,7 +55,7 @@ final class SearchResults extends JPanel {
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
         top.add(Ui.label(hit.conversationTitle(), 14, true), BorderLayout.CENTER);
-        JLabel time = Ui.muted(Ui.when(hit.message().sentAt(), PreviewServer.NOW.toLocalDate()));
+        JLabel time = Ui.muted(Ui.when(hit.message().sentAt(), today));
         time.setFont(time.getFont().deriveFont(12f));
         top.add(time, BorderLayout.EAST);
         row.add(top, BorderLayout.NORTH);
@@ -86,7 +89,7 @@ final class SearchResults extends JPanel {
         StringBuilder out = new StringBuilder();
         int from = 0;
         while (true) {
-            int at = PreviewServer.indexOfIgnoreCase(text, q, from);
+            int at = TextSearch.indexOfIgnoreCase(text, q, from);
             if (at < 0) break;
             out.append(escape(text.substring(from, at))).append("<b><font color='#1B54A8'>")
                 .append(escape(text.substring(at, at + q.length()))).append("</font></b>");

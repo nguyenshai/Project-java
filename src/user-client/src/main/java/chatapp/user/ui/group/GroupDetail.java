@@ -1,11 +1,11 @@
 package chatapp.user.ui.group;
 
-import chatapp.user.preview.PreviewServer;
+import chatapp.common.service.UserService;
 import chatapp.user.preview.ServiceException;
-import chatapp.user.preview.Views.Group;
-import chatapp.user.preview.Views.Member;
-import chatapp.user.preview.Views.Person;
-import chatapp.user.preview.Views.Relation;
+import chatapp.common.dto.user.Views.Group;
+import chatapp.common.dto.user.Views.Member;
+import chatapp.common.dto.user.Views.Person;
+import chatapp.common.dto.user.Views.Relation;
 import chatapp.user.ui.shared.Dialogs;
 import chatapp.user.ui.shared.Form;
 import chatapp.user.ui.shared.RowTable;
@@ -73,8 +73,8 @@ final class GroupDetail {
             if (!g.meAdmin()) {
                 row.add(Ui.muted("Account locked"));
             } else {
-                if (g.members().size() <= PreviewServer.MIN_GROUP_SIZE) {
-                    Ui.disabled(remove, "A group needs at least " + PreviewServer.MIN_GROUP_SIZE + " people.");
+                if (g.members().size() <= UserService.MIN_GROUP_SIZE) {
+                    Ui.disabled(remove, "A group needs at least " + UserService.MIN_GROUP_SIZE + " people.");
                 }
                 row.add(remove);
             }
@@ -87,8 +87,8 @@ final class GroupDetail {
         if (!g.meAdmin()) {
             if (!m.admin()) Ui.disabled(admin, "Only group admins can make admins.");
             Ui.disabled(remove, "Only group admins can remove members.");
-        } else if (g.members().size() <= PreviewServer.MIN_GROUP_SIZE) {
-            Ui.disabled(remove, "A group needs at least " + PreviewServer.MIN_GROUP_SIZE + " people.");
+        } else if (g.members().size() <= UserService.MIN_GROUP_SIZE) {
+            Ui.disabled(remove, "A group needs at least " + UserService.MIN_GROUP_SIZE + " people.");
         }
         row.add(admin);
         row.add(remove);

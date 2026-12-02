@@ -1,8 +1,8 @@
 package chatapp.user.ui.auth;
 
-import chatapp.user.preview.PreviewServer;
+import chatapp.common.service.UserService;
 import chatapp.user.preview.ServiceException;
-import chatapp.user.preview.Views;
+import chatapp.common.dto.user.Views;
 import chatapp.user.ui.shared.Form;
 import chatapp.user.ui.shared.Ui;
 import javax.swing.*;
@@ -19,7 +19,7 @@ public final class Register extends AuthCard {
     private final Form form = new Form();
     private final JLabel subtitle;
 
-    public Register(PreviewServer server, Runnable onSignIn, Runnable onSignInPage) {
+    public Register(UserService server, Runnable onSignIn, Runnable onSignInPage) {
         super(720);
         brand();
         card.add(Ui.label("Create account", 26, true));
@@ -37,8 +37,8 @@ public final class Register extends AuthCard {
         grid.add(form.choice("gender", "Gender", genders.toArray(String[]::new)));
         grid.add(form.text("birthDate", "Date of birth (optional)", "YYYY-MM-DD", null));
         grid.add(form.text("address", "Address (optional)", "Street, city", null));
-        grid.add(form.password("password", "Password", "At least " + PreviewServer.MIN_PASSWORD + " characters",
-            "At least " + PreviewServer.MIN_PASSWORD + " characters."));
+        grid.add(form.password("password", "Password", "At least " + UserService.MIN_PASSWORD + " characters",
+            "At least " + UserService.MIN_PASSWORD + " characters."));
         grid.add(form.password("confirm", "Confirm password", "Re-enter the password", null));
         card.add(grid);
         gap(14);
@@ -48,7 +48,7 @@ public final class Register extends AuthCard {
         finish();
     }
 
-    private void submit(PreviewServer server, Runnable onSignIn) {
+    private void submit(UserService server, Runnable onSignIn) {
         try {
             server.register(form.value("username"), form.value("fullName"), form.value("email"), form.value("address"),
                 form.value("birthDate"), form.value("gender"), form.value("password"), form.value("confirm"));

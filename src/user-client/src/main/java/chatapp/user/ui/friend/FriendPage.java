@@ -1,10 +1,10 @@
 package chatapp.user.ui.friend;
 
-import chatapp.user.preview.PreviewServer;
+import chatapp.common.service.UserService;
 import chatapp.user.preview.ServiceException;
-import chatapp.user.preview.Views.Person;
-import chatapp.user.preview.Views.Relation;
-import chatapp.user.preview.Views.Request;
+import chatapp.common.dto.user.Views.Person;
+import chatapp.common.dto.user.Views.Relation;
+import chatapp.common.dto.user.Views.Request;
 import chatapp.user.ui.Navigator;
 import chatapp.user.ui.shared.Dialogs;
 import chatapp.user.ui.shared.RowTable;
@@ -27,13 +27,13 @@ import java.util.Set;
 public final class FriendPage extends Screen {
     public static final String FRIENDS = "Friends", ONLINE = "Online", REQUESTS = "Requests", FIND = "Find people";
 
-    private final PreviewServer server;
+    private final UserService server;
     private final Navigator nav;
     private String tab;
     private String filter = "", search = "";
     private final Set<String> selected = new LinkedHashSet<>();
 
-    public FriendPage(PreviewServer server, Navigator nav, String tab) {
+    public FriendPage(UserService server, Navigator nav, String tab) {
         this.server = server;
         this.nav = nav;
         this.tab = List.of(FRIENDS, ONLINE, REQUESTS, FIND).contains(tab) ? tab : FRIENDS;

@@ -1,6 +1,9 @@
 package chatapp.user.preview;
 
-import chatapp.user.preview.Views.*;
+import chatapp.common.dto.user.Views;
+import chatapp.common.dto.user.Views.*;
+import chatapp.common.service.UserService;
+import chatapp.user.ui.shared.TextSearch;
 import java.security.SecureRandom;
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -16,12 +19,9 @@ import java.util.*;
  * and a history-cleared time), all as in the report ERD.
  * Methods throw {@link ServiceException} with a message that is shown to the user as-is.
  */
-public final class PreviewServer {
+public final class PreviewServer implements UserService {
     /** Fixed preview clock, the same instant as the Admin preview data. */
     public static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 11, 12, 0);
-    public static final int MIN_PASSWORD = 8;
-    /** A group always has at least this many people: creating needs one other member, removing stops here. */
-    public static final int MIN_GROUP_SIZE = 2;
     /** The sample signed-in user and the password shared by every sample account. */
     public static final String SAMPLE_USERNAME = "mayachen", SAMPLE_PASSWORD = "chatapp123";
     private static final int MAX_MESSAGE = 2000;
@@ -81,6 +81,9 @@ public final class PreviewServer {
         }
     }
 
+    /** An email as the preview "sends" it; kept in the outbox, never part of {@link UserService}. */
+    public record Email(String to, String subject, String body, LocalDateTime sentAt) {}
+
     record FriendRequest(long id, long from, long to, LocalDateTime at) {}
     record Pair(long low, long high) {
         static Pair of(long a, long b) { return new Pair(Math.min(a, b), Math.max(a, b)); }
@@ -119,6 +122,7 @@ public final class PreviewServer {
     // ------------------------------------------------------------------ account (F01–F05)
 
     /** F02. Signs in and marks the user online; their waiting messages are delivered. */
+    @Override
     public Account signIn(String username, String password) {
         Map<String, String> errors = new LinkedHashMap<>();
         if (blank(username)) errors.put("username", "Enter your username.");
@@ -143,6 +147,7 @@ public final class PreviewServer {
         return account(user);
     }
 
+    @Override
     public void signOut() {
         if (meId != null) users.get(meId).online = false;
         meId = null;
@@ -153,6 +158,7 @@ public final class PreviewServer {
     }
 
     /** F01. Creates the account and signs it in. Every failed field is reported at once. */
+    @Override
     public Account register(String username, String fullName, String email, String address, String birthDate,
                             String gender, String password, String confirm) {
         Map<String, String> errors = new LinkedHashMap<>();
@@ -173,8 +179,9 @@ public final class PreviewServer {
         return signIn(handle, password);
     }
 
-    /** F04. Sets a random password and "sends" it by email; the email is returned for the preview. */
-    public Email resetPassword(String email) {
+    /** F04. Sets a random password and "sends" it by email; returns the address only. */
+    @Override
+    public String resetPassword(String email) {
         if (blank(email)) throw new ServiceException("email", "Enter the email on your account.");
         if (!validEmail(email.trim())) throw new ServiceException("email", "Enter a valid email address.");
         User user = users.values().stream().filter(u -> u.email.equalsIgnoreCase(email.trim())).findFirst()
@@ -185,14 +192,21 @@ public final class PreviewServer {
             "Hi " + first + ", your password was reset. Your new password is " + user.password
                 + ". Sign in and change it in Account › Change password.", now());
         outbox.add(mail);
-        return mail;
+        return user.email;
     }
 
+    /** Preview only: the last email "sent", or null. The UI never shows it, because it contains the new password. */
+    public Email lastEmail() {
+        return outbox.isEmpty() ? null : outbox.get(outbox.size() - 1);
+    }
+
+    @Override
     public Account me() {
         return account(meUser());
     }
 
     /** F03. The username cannot be changed. */
+    @Override
     public Account updateProfile(String fullName, String email, String address, String birthDate, String gender) {
         User me = meUser();
         Map<String, String> errors = new LinkedHashMap<>();
@@ -210,6 +224,7 @@ public final class PreviewServer {
     }
 
     /** F05. */
+    @Override
     public void changePassword(String current, String password, String confirm) {
         User me = meUser();
         Map<String, String> errors = new LinkedHashMap<>();
@@ -221,9 +236,15 @@ public final class PreviewServer {
         me.password = password;
     }
 
+    @Override
+    public LocalDate today() {
+        return NOW.toLocalDate();
+    }
+
     // ------------------------------------------------------------------ friends (F06–F09)
 
     /** F06. My friends, filtered by name or username. */
+    @Override
     public List<Person> friends(String query) {
         long me = meId();
         return users.values().stream().filter(u -> friendships.containsKey(Pair.of(me, u.id)))
@@ -232,11 +253,13 @@ public final class PreviewServer {
     }
 
     /** F08. Friends who are online now. */
+    @Override
     public List<Person> online(String query) {
         return friends(query).stream().filter(Person::online).toList();
     }
 
     /** F07. Requests sent to me; {@link Request#sender()} is the person who asked. */
+    @Override
     public List<Request> requests(String query) {
         long me = meId();
         return requests.stream().filter(r -> r.to() == me).map(r -> new Request(r.id(), person(users.get(r.from())), r.at()))
@@ -245,6 +268,7 @@ public final class PreviewServer {
     }
 
     /** Requests I sent and are still pending; here {@link Request#sender()} holds the recipient. */
+    @Override
     public List<Request> sent() {
         long me = meId();
         return requests.stream().filter(r -> r.from() == me).map(r -> new Request(r.id(), person(users.get(r.to())), r.at()))
@@ -252,6 +276,7 @@ public final class PreviewServer {
     }
 
     /** F07. A request from a locked account can only be declined. */
+    @Override
     public void accept(long requestId) {
         FriendRequest request = received(requestId);
         refuseLocked(users.get(request.from()), "This account is locked. You can only decline the request.");
@@ -260,6 +285,7 @@ public final class PreviewServer {
     }
 
     /** Accepts the pending request from this person (used by Find people). */
+    @Override
     public void acceptFrom(long personId) {
         long me = meId();
         FriendRequest request = requests.stream().filter(r -> r.from() == personId && r.to() == me).findFirst()
@@ -267,15 +293,18 @@ public final class PreviewServer {
         accept(request.id());
     }
 
+    @Override
     public void decline(long requestId) {
         requests.remove(received(requestId));
     }
 
+    @Override
     public void unfriend(long personId) {
         if (friendships.remove(Pair.of(meId(), personId)) == null) throw new ServiceException("You are not friends with this person.");
     }
 
     /** F06d. Blocking also removes the friendship and any pending request; they can't request again. */
+    @Override
     public void block(long personId) {
         long me = meId();
         User target = user(personId);
@@ -288,6 +317,7 @@ public final class PreviewServer {
     }
 
     /** F09. Search by username or full name; people who blocked me are never returned. */
+    @Override
     public List<Person> findPeople(String query) {
         if (blank(query)) return List.of();
         long me = meId();
@@ -297,6 +327,7 @@ public final class PreviewServer {
     }
 
     /** F06b. If they already asked me, this accepts their request instead. */
+    @Override
     public void sendRequest(long personId) {
         long me = meId();
         User target = user(personId);
@@ -315,6 +346,7 @@ public final class PreviewServer {
     // ------------------------------------------------------------------ chat (F10, F11, F12f)
 
     /** Private and group conversations I belong to, most recent first, filtered by title. */
+    @Override
     public List<Chat> chats(String query) {
         long me = meId();
         return convs.values().stream().filter(c -> isMember(c, me)).map(c -> chat(c, me))
@@ -322,11 +354,13 @@ public final class PreviewServer {
             .sorted(Comparator.comparing(Chat::lastActivity).reversed()).toList();
     }
 
+    @Override
     public Chat chat(long chatId) {
         return chat(memberConv(chatId), meId());
     }
 
     /** Opens (or creates) my private conversation with this person. */
+    @Override
     public Chat chatWith(long personId) {
         long me = meId();
         User other = user(personId);
@@ -344,6 +378,7 @@ public final class PreviewServer {
     }
 
     /** F11c. History I can still see, oldest first. */
+    @Override
     public List<Message> messages(long chatId) {
         Conv conv = memberConv(chatId);
         long me = meId();
@@ -354,6 +389,7 @@ public final class PreviewServer {
      * F11a/b and F12f. A private message is delivered at once if the recipient is online, otherwise it waits
      * until they sign in. Nobody can message a person they blocked, who blocked them, or whose account is locked.
      */
+    @Override
     public Message send(long chatId, String text) {
         Conv conv = memberConv(chatId);
         long me = meId();
@@ -368,6 +404,7 @@ public final class PreviewServer {
     }
 
     /** F11e. Hides the selected messages for me only. */
+    @Override
     public void delete(long chatId, Collection<Long> messageIds) {
         Conv conv = memberConv(chatId);
         if (messageIds == null || messageIds.isEmpty()) throw new ServiceException("Select at least one message.");
@@ -380,12 +417,14 @@ public final class PreviewServer {
     }
 
     /** F11d. Clears the whole history for me only; the other members keep theirs. */
+    @Override
     public void clearHistory(long chatId) {
         Conv conv = memberConv(chatId);
         cleared.put(new Cleared(meId(), conv.id), now());
     }
 
     /** F11f. Matches in one conversation, oldest first. */
+    @Override
     public List<SearchHit> search(long chatId, String query) {
         Conv conv = memberConv(chatId);
         if (blank(query)) return List.of();
@@ -396,6 +435,7 @@ public final class PreviewServer {
     }
 
     /** F11g. Matches across all my conversations, newest first. */
+    @Override
     public List<SearchHit> searchAll(String query) {
         if (blank(query)) return List.of();
         long me = meId();
@@ -405,6 +445,7 @@ public final class PreviewServer {
     }
 
     /** F11h. Reply ideas from the last messages (canned in the preview; an LLM call in V2). */
+    @Override
     public List<String> suggest(long chatId) {
         Conv conv = assistantConv(chatId);
         long me = meId();
@@ -421,12 +462,11 @@ public final class PreviewServer {
             "Great, I'll take a look after your review.", "Perfect, can we sync at 3pm?");
     }
 
-    public static final List<String> TONES = List.of("Friendly", "Formal", "Shorter");
-
     /**
      * F11h. Rewrites a draft for this conversation in a tone (rule-based in the preview; an LLM call in V2).
      * Like {@link #suggest}, it is refused in encrypted conversations: the draft would leave the client unencrypted.
      */
+    @Override
     public String improve(long chatId, String draft, String tone) {
         assistantConv(chatId);
         if (blank(draft)) throw new ServiceException("Type a draft to improve.");
@@ -449,6 +489,7 @@ public final class PreviewServer {
     }
 
     /** F10. Reports a message someone sent me; admins review it on the Spam Reports page. */
+    @Override
     public void reportSpam(long messageId, String reason) {
         long me = meId();
         Msg msg = messageById(messageId);
@@ -470,17 +511,20 @@ public final class PreviewServer {
     // ------------------------------------------------------------------ groups (F12)
 
     /** My groups, newest first, filtered by name. */
+    @Override
     public List<Group> groups(String query) {
         long me = meId();
         return convs.values().stream().filter(c -> c.group && isMember(c, me) && matches(query, c.name))
             .sorted(Comparator.comparing((Conv c) -> c.createdAt).reversed()).map(c -> group(c, me)).toList();
     }
 
+    @Override
     public Group group(long groupId) {
         return group(memberGroup(groupId), meId());
     }
 
     /** F12a. Needs a name and at least one other existing username; I become the group admin. */
+    @Override
     public Group createGroup(String name, Collection<String> usernames) {
         long me = meId();
         Map<String, String> errors = new LinkedHashMap<>();
@@ -505,6 +549,7 @@ public final class PreviewServer {
     }
 
     /** F12b. Any member can rename. */
+    @Override
     public Group rename(long groupId, String name) {
         Conv conv = memberGroup(groupId);
         if (blank(name)) throw new ServiceException("name", "Enter a group name.");
@@ -514,6 +559,7 @@ public final class PreviewServer {
     }
 
     /** F12c. Any member can add people, but not a locked account. Someone removed earlier rejoins as a member. */
+    @Override
     public Group addMember(long groupId, String username) {
         Conv conv = memberGroup(groupId);
         long me = meId();
@@ -534,6 +580,7 @@ public final class PreviewServer {
     }
 
     /** F12d. Group admins only; a locked member can only be removed. */
+    @Override
     public Group makeAdmin(long groupId, long userId) {
         Conv conv = adminGroup(groupId, "Only group admins can make admins.");
         if (!isMember(conv, userId)) throw new ServiceException("This person is not in the group.");
@@ -545,6 +592,7 @@ public final class PreviewServer {
     }
 
     /** F12e. Group admins only. Sets leftAt, so the member's messages stay in the history. */
+    @Override
     public Group removeMember(long groupId, long userId) {
         Conv conv = adminGroup(groupId, "Only group admins can remove members.");
         if (userId == meId()) throw new ServiceException("You can't remove yourself.");
@@ -558,6 +606,7 @@ public final class PreviewServer {
     }
 
     /** F12g. Group admins only. New messages are stored encrypted while it is on. */
+    @Override
     public Group setEncrypted(long groupId, boolean encrypted) {
         Conv conv = adminGroup(groupId, "Only group admins can change encryption.");
         conv.encrypted = encrypted;
@@ -780,7 +829,7 @@ public final class PreviewServer {
         Delivery delivery = convs.get(m.convId).group ? Delivery.SENT
             : m.deliveredAt == null ? Delivery.WAITING : Delivery.DELIVERED;
         return new Message(m.id, m.convId, m.senderId, name, m.senderId == me, m.text, m.encrypted, m.sentAt,
-            m.deliveredAt, delivery, reported(me, m.id));
+            m.deliveredAt, delivery, reported(me, m.id), null);
     }
 
     private Group group(Conv conv, long me) {
@@ -846,20 +895,7 @@ public final class PreviewServer {
     }
 
     private static boolean contains(String text, String query) {
-        return indexOfIgnoreCase(text, query.trim(), 0) >= 0;
-    }
-
-    /**
-     * Where {@code query} next occurs in {@code text} from {@code from}, ignoring case, or -1. Compares
-     * character by character, so the index is valid in {@code text} itself (lower-casing the whole string
-     * can change its length, e.g. "İ"). Search and the result highlight both use this one rule.
-     */
-    public static int indexOfIgnoreCase(String text, String query, int from) {
-        if (query.isEmpty()) return -1;
-        for (int i = Math.max(0, from); i + query.length() <= text.length(); i++) {
-            if (text.regionMatches(true, i, query, 0, query.length())) return i;
-        }
-        return -1;
+        return TextSearch.indexOfIgnoreCase(text, query.trim(), 0) >= 0;
     }
 
     private static boolean blank(String s) {

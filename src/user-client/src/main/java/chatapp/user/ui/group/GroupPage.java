@@ -1,7 +1,7 @@
 package chatapp.user.ui.group;
 
-import chatapp.user.preview.PreviewServer;
-import chatapp.user.preview.Views.Group;
+import chatapp.common.service.UserService;
+import chatapp.common.dto.user.Views.Group;
 import chatapp.user.ui.Navigator;
 import chatapp.user.ui.shared.RowTable;
 import chatapp.user.ui.shared.RowTable.Column;
@@ -16,25 +16,25 @@ import java.util.List;
  */
 public final class GroupPage extends Screen {
     private static final String[] ROLES = {"All roles", "Group admin", "Member"};
-    final PreviewServer server;
+    final UserService server;
     final Navigator nav;
     private String query = "", role = ROLES[0];
 
-    public GroupPage(PreviewServer server, Navigator nav) {
+    public GroupPage(UserService server, Navigator nav) {
         this.server = server;
         this.nav = nav;
         showList();
     }
 
     /** The page opened on a group's detail (Navigator link). */
-    public static GroupPage detail(PreviewServer server, Navigator nav, long groupId) {
+    public static GroupPage detail(UserService server, Navigator nav, long groupId) {
         GroupPage page = new GroupPage(server, nav);
         page.showDetail(groupId);
         return page;
     }
 
     /** The page opened on Create group with these usernames already added (Navigator link). */
-    public static GroupPage create(PreviewServer server, Navigator nav, List<String> usernames) {
+    public static GroupPage create(UserService server, Navigator nav, List<String> usernames) {
         GroupPage page = new GroupPage(server, nav);
         page.showCreate(usernames);
         return page;

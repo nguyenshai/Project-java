@@ -1,9 +1,9 @@
 package chatapp.user.ui.account;
 
-import chatapp.user.preview.PreviewServer;
+import chatapp.common.service.UserService;
 import chatapp.user.preview.ServiceException;
-import chatapp.user.preview.Views;
-import chatapp.user.preview.Views.Account;
+import chatapp.common.dto.user.Views;
+import chatapp.common.dto.user.Views.Account;
 import chatapp.user.ui.Navigator;
 import chatapp.user.ui.shared.Form;
 import chatapp.user.ui.shared.Screen;
@@ -18,10 +18,10 @@ import java.util.List;
  * Change password (F05). Signing out is in the sidebar (AC6).
  */
 public final class AccountPage extends Screen {
-    private final PreviewServer server;
+    private final UserService server;
     private final Navigator nav;
 
-    public AccountPage(PreviewServer server, Navigator nav) {
+    public AccountPage(UserService server, Navigator nav) {
         this.server = server;
         this.nav = nav;
         profile();
@@ -134,7 +134,7 @@ public final class AccountPage extends Screen {
         fields.add(banner);
         for (Form.Field f : List.of(
                 form.password("current", "Current password", "Enter current password", null),
-                form.password("password", "New password", "Enter new password", "At least " + PreviewServer.MIN_PASSWORD + " characters."),
+                form.password("password", "New password", "Enter new password", "At least " + UserService.MIN_PASSWORD + " characters."),
                 form.password("confirm", "Confirm new password", "Re-enter new password", null))) {
             fields.add(f);
             fields.add(Box.createVerticalStrut(6));

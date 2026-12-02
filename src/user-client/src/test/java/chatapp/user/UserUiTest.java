@@ -1,14 +1,15 @@
 package chatapp.user;
 
+import chatapp.common.service.UserService;
 import chatapp.user.preview.PreviewServer;
 import chatapp.user.preview.ServiceException;
-import chatapp.user.preview.Views.Access;
-import chatapp.user.preview.Views.Chat;
-import chatapp.user.preview.Views.Delivery;
-import chatapp.user.preview.Views.Group;
-import chatapp.user.preview.Views.Message;
-import chatapp.user.preview.Views.Person;
-import chatapp.user.preview.Views.Relation;
+import chatapp.common.dto.user.Views.Access;
+import chatapp.common.dto.user.Views.Chat;
+import chatapp.common.dto.user.Views.Delivery;
+import chatapp.common.dto.user.Views.Group;
+import chatapp.common.dto.user.Views.Message;
+import chatapp.common.dto.user.Views.Person;
+import chatapp.common.dto.user.Views.Relation;
 import chatapp.user.ui.UserFrame;
 import chatapp.user.ui.shared.Dialogs;
 import chatapp.user.ui.shared.RowTable;
@@ -122,11 +123,11 @@ class UserUiTest {
             field(auth, "name@example.com").setText("maya.chen@example.com");
             button(auth, "Send new password").doClick(0);
             assertTrue(hasText(auth, "A new password was sent to maya.chen@example.com."));
-            assertTrue(hasText(auth, "Subject: Your new ChatApp password"));
         });
         PreviewServer server = new PreviewServer();
-        var mail = server.resetPassword("maya.chen@example.com");
-        String newPassword = mail.body().replaceAll(".*new password is (\\S+)\\. Sign in.*", "$1");
+        UserService service = server;
+        assertEquals("maya.chen@example.com", service.resetPassword("maya.chen@example.com"));
+        String newPassword = server.lastEmail().body().replaceAll(".*new password is (\\S+)\\. Sign in.*", "$1");
         assertThrows(ServiceException.class, () -> server.signIn(SAMPLE_USERNAME, SAMPLE_PASSWORD));
         assertEquals("Maya Chen", server.signIn(SAMPLE_USERNAME, newPassword).fullName());
     }

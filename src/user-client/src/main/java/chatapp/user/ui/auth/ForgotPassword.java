@@ -1,8 +1,7 @@
 package chatapp.user.ui.auth;
 
-import chatapp.user.preview.PreviewServer;
+import chatapp.common.service.UserService;
 import chatapp.user.preview.ServiceException;
-import chatapp.user.preview.Views.Email;
 import chatapp.user.ui.shared.Form;
 import chatapp.user.ui.shared.Ui;
 import javax.swing.*;
@@ -10,13 +9,13 @@ import java.awt.*;
 
 /**
  * F04 Reset password (Figma A6–A7). The server sets a random password and emails it; the preview
- * shows that email in a card ("Check your email"). A real SMTP send comes in Version 2.
+ * confirms it in a card ("Check your email") without showing the password. A real SMTP send comes in Version 2.
  */
 public final class ForgotPassword extends JPanel {
-    private final PreviewServer server;
+    private final UserService server;
     private final Runnable onBack;
 
-    public ForgotPassword(PreviewServer server, Runnable onBack) {
+    public ForgotPassword(UserService server, Runnable onBack) {
         super(new BorderLayout());
         this.server = server;
         this.onBack = onBack;
@@ -48,27 +47,11 @@ public final class ForgotPassword extends JPanel {
         show(page);
     }
 
-    private void sent(Email mail) {
+    private void sent(String address) {
         AuthCard page = new AuthCard(480) {{
             brand();
             heading("Check your email", null);
-            card.add(Ui.banner(Ui.Banner.SUCCESS, "A new password was sent to " + mail.to() + "."));
-            gap(14);
-            JPanel preview = new JPanel();
-            preview.setLayout(new BoxLayout(preview, BoxLayout.Y_AXIS));
-            preview.setBackground(Ui.SOFT);
-            preview.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
-            JLabel from = Ui.muted("From: ChatApp <no-reply@chatapp.local>");
-            JLabel to = Ui.muted("To: " + mail.to());
-            JLabel subject = Ui.label("Subject: " + mail.subject(), 13, true);
-            JTextArea body = Ui.paragraph(mail.body(), 13, Ui.INK, 360);
-            for (JComponent c : new JComponent[]{from, to, subject, body}) {
-                c.setAlignmentX(LEFT_ALIGNMENT);
-                preview.add(c);
-                preview.add(Box.createVerticalStrut(5));
-            }
-            preview.getAccessibleContext().setAccessibleName("Email preview");
-            card.add(preview);
+            card.add(Ui.banner(Ui.Banner.SUCCESS, "A new password was sent to " + address + "."));
             gap(14);
             card.add(primary("Back to sign in", null, onBack));
             finish();

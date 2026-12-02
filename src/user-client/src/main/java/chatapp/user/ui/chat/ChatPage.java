@@ -1,13 +1,13 @@
 package chatapp.user.ui.chat;
 
-import chatapp.user.preview.PreviewServer;
+import chatapp.common.service.UserService;
 import chatapp.user.preview.ServiceException;
-import chatapp.user.preview.Views.Access;
-import chatapp.user.preview.Views.Chat;
-import chatapp.user.preview.Views.Group;
-import chatapp.user.preview.Views.Member;
-import chatapp.user.preview.Views.Message;
-import chatapp.user.preview.Views.SearchHit;
+import chatapp.common.dto.user.Views.Access;
+import chatapp.common.dto.user.Views.Chat;
+import chatapp.common.dto.user.Views.Group;
+import chatapp.common.dto.user.Views.Member;
+import chatapp.common.dto.user.Views.Message;
+import chatapp.common.dto.user.Views.SearchHit;
 import chatapp.user.ui.Navigator;
 import chatapp.user.ui.shared.Dialogs;
 import chatapp.user.ui.shared.Ui;
@@ -23,7 +23,7 @@ import java.util.List;
  * Suggest / Improve panel (F11h). Group management itself is on the Group page.
  */
 public final class ChatPage extends JPanel {
-    private final PreviewServer server;
+    private final UserService server;
     private final Navigator nav;
     private Long chatId;
 
@@ -49,7 +49,7 @@ public final class ChatPage extends JPanel {
     private int hitIndex;
     private Long jumpTo;
 
-    public ChatPage(PreviewServer server, Navigator nav, Long chatId) {
+    public ChatPage(UserService server, Navigator nav, Long chatId) {
         super(new BorderLayout());
         this.server = server;
         this.nav = nav;
@@ -107,9 +107,9 @@ public final class ChatPage extends JPanel {
         String global = globalField.getText();
         filterBox.setVisible(global.isBlank());
         if (!global.isBlank()) {
-            listSlot.add(new SearchResults(server.searchAll(global), global, openedHit, this::openHit));
+            listSlot.add(new SearchResults(server.searchAll(global), global, openedHit, server.today(), this::openHit));
         } else {
-            listSlot.add(new ConversationList(server.chats(filterField.getText()), chatId, chat -> open(chat.id(), null)));
+            listSlot.add(new ConversationList(server.chats(filterField.getText()), chatId, server.today(), chat -> open(chat.id(), null)));
         }
         listSlot.revalidate();
         listSlot.repaint();
@@ -343,7 +343,7 @@ public final class ChatPage extends JPanel {
         }
         messagesSlot.removeAll();
         messagesSlot.add(new MessagePane(new MessagePane.View(messages, chat.group(), selecting, Set.copyOf(selected),
-            matches, jumpTo, footer), this::toggle));
+            matches, jumpTo, footer, server.today()), this::toggle));
         bottomSlot.removeAll();
         bottomSlot.add(selecting ? selectionBar(messages) : chat.access().canSend() ? composer : closedBar(chat));
         messagesSlot.revalidate();
