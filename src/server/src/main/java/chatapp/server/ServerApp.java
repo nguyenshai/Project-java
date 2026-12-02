@@ -1,0 +1,44 @@
+package chatapp.server;
+
+import chatapp.server.config.ServerConfig;
+import chatapp.server.network.Dispatcher;
+import chatapp.server.network.EventHub;
+import chatapp.server.network.ServiceRegistry;
+import chatapp.server.network.TcpServer;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Bean;
+
+/**
+ * Starts the chat server. Spring only wires and shuts down; the logic is plain classes in
+ * {@code chatapp.server.network}. Services are registered in {@link #registry()} as they are built.
+ */
+@SpringBootApplication
+public class ServerApp {
+
+    public static void main(String[] args) {
+        SpringApplication.run(ServerApp.class, args);
+    }
+
+    @Bean
+    ServerConfig config() {
+        return ServerConfig.load();
+    }
+
+    @Bean
+    EventHub eventHub() {
+        return new EventHub();
+    }
+
+    @Bean
+    ServiceRegistry registry() {
+        // T5 registers AdminService here, Hai's UserService next to it:
+        // registry.register(AdminService.class, Role.ADMIN, session -> new AdminServiceImpl(session, ...));
+        return new ServiceRegistry();
+    }
+
+    @Bean(initMethod = "start", destroyMethod = "close")
+    TcpServer tcpServer(ServerConfig config, ServiceRegistry registry, EventHub hub) {
+        return new TcpServer(config.port(), new Dispatcher(registry), hub);
+    }
+}
