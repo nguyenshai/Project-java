@@ -38,7 +38,6 @@ Both members share the DB design and the script. Each member must commit their o
 | `script/` | `create_database.sql` (schema, follows the ERD), `sample_data.sql` (shared sample data, edited by hand), `README.md` (how to run, formats) |
 | `git/` | Commit screenshots for submission (not `.git/`) |
 | Figma `maCogjZs9eOOhfkxsOZoIU` | Admin design (`admin - …` pages) and User design (`user - …` pages, components in `user - Chat › 00 · Shared user components`) |
-| `doc/figma/user-ui-plugin/` | Fallback plugin that regenerates a User UI draft offline (the real design is in the Figma file) |
 
 ## Feature codes
 
