@@ -1,0 +1,138 @@
+# Server and network guide (V2)
+
+For everyone who writes client or server code. It covers how to run the database, how a client talks to the
+server, and how to add a service. The wire rules are enforced by the code in `common` and
+`server/network`; this page says how to use them. Project rules and F-codes are in `AGENT.md`.
+
+## 1. Set up the database
+
+You need PostgreSQL 17 on port 5433. The full steps (Docker or local install) are in `script/README.md`.
+The short version with Docker:
+
+```powershell
+docker run -d --name chatapp-db -e POSTGRES_PASSWORD=<password> -e POSTGRES_DB=chatapp -p 5433:5432 postgres:17
+docker cp script/. chatapp-db:/script
+docker exec chatapp-db psql -U postgres -d chatapp -v ON_ERROR_STOP=1 -f /script/create_database.sql
+docker exec chatapp-db psql -U postgres -d chatapp -v ON_ERROR_STOP=1 -f /script/sample_data.sql
+docker exec chatapp-db psql -U postgres -c "CREATE DATABASE chatapp_test"   # for the tests, see section 2
+```
+
+Then copy `chatapp.properties.example` to `chatapp.properties` (gitignored) and set `db.password`.
+Every account in the sample data has the password `chatapp123`; `admin` is the admin.
+
+## 2. Build and test
+
+```powershell
+$env:CHATAPP_TEST_DB_URL = "jdbc:postgresql://localhost:5433/chatapp_test"
+$env:CHATAPP_TEST_DB_PASSWORD = "<password>"
+.\mvnw.cmd verify
+```
+
+- The database tests wipe and reload their database every run. The URL must contain `test`, or they refuse to run.
+- **Without `CHATAPP_TEST_DB_URL` those tests are skipped and the build is still green.** Read the `Skipped:` number
+  in the Maven summary. It must be 0 before you say server code is tested.
+- A test class that needs the database extends `chatapp.server.dao.DbTestBase` (it provides `db`).
+
+## 3. Configuration
+
+One file, `chatapp.properties`, next to the jars (or any path given with `-Dchatapp.config=<file>`). Clients read
+`server.host` and `server.port`. The server also reads `db.*`. A missing file means defaults
+(`localhost:5555`, database `localhost:5433/chatapp`, user `postgres`). Never commit real passwords or keys.
+
+## 4. How a client talks to the server
+
+The server is plain Java sockets with Java object streams. There is no HTTP. A client sees only service interfaces
+in `chatapp.common.service` (for example `UserService`, `AdminService`).
+
+```java
+RpcClient rpc = new RpcClient(ClientConfig.load());           // connects now; throws ServiceException(CONNECTION)
+UserService users = rpc.service(UserService.class);           // a proxy: calls go over the socket
+try {
+    users.signIn("mayachen", "chatapp123");                   // blocks until the reply (10 s timeout)
+} catch (ServiceException e) {
+    show(e.getMessage());                                     // see the code table below
+}
+rpc.onEvent(event -> SwingUtilities.invokeLater(() -> refresh(event)));
+```
+
+- **Never call a service on the Swing thread** for anything that can be slow: use a `SwingWorker` or a background
+  thread. A call blocks until the reply arrives.
+- **Events arrive on the reader thread, not the Swing thread.** Wrap UI work in `SwingUtilities.invokeLater`.
+- Events only say that something changed (`ServerEvent(type, targetId)`). Ask the server for the data again.
+  Types: `MESSAGE`, `DELIVERY`, `FRIENDS`, `GROUP`, `PRESENCE`, `ACCOUNT_LOCKED`, `ACCOUNT_DELETED`, `DISCONNECTED`.
+- `DISCONNECTED` fires once when the connection is gone (server stopped, account locked or deleted, network).
+  There is no automatic reconnect: show the sign-in page and create a new `RpcClient`.
+- Calls from several threads on one `RpcClient` are allowed. The server runs the calls of one connection one after
+  another.
+
+### Error codes (`ServiceException.code()`)
+
+| Code | Meaning | What the UI does |
+| --- | --- | --- |
+| `RULE` | A business rule or a validation failed. `getMessage()` is safe to show; `fieldErrors()` maps field names to messages. | Show the message next to the field. |
+| `ACCOUNT_LOCKED` | The account is locked. | Show the locked-account message. |
+| `NOT_SIGNED_IN` | The call needs a signed-in session. | Go to the sign-in page. |
+| `FORBIDDEN` | Wrong role, or the method does not exist. | Treat as a bug. |
+| `CONNECTION` | Could not connect, timed out, or the link dropped. | "Cannot reach the server." |
+| `SERVER` | An unexpected error. The message is generic; the detail is in the server log. | "Something went wrong." |
+
+## 5. Rules for the wire
+
+- **Allowed classes.** The server and the clients accept only classes in `chatapp.**` and `java.base` (strings,
+  numbers, `java.util` collections, `java.time`). Anything else (`java.sql.*`, Swing, a library class) drops the
+  connection. Put DTOs in `chatapp.common.dto`.
+- **DTOs are immutable records that implement `Serializable`.** Do not send entities with behaviour.
+- **Ids are `long`.** Clients never use list positions or names as keys (a group is its `id`, not its name).
+- **No overloads.** Two methods with the same name in one service interface are refused when the server starts.
+  Calls are matched by interface simple name plus method name.
+- **Results must be `Serializable`.** Return a DTO, a `List` of DTOs, or `void`.
+- **Sign-in first.** A method is callable without sign-in only if it has `@Anonymous` (sign-in, register,
+  password reset). Every other method needs a signed-in session of the right role. The role check is on the server;
+  a separate admin client is not a security boundary.
+
+## 6. Add a service method (server side)
+
+1. **Interface and DTOs** in `common` (`chatapp.common.service`, `chatapp.common.dto`). This is a contract change:
+   make it a small separate commit, push it the same day, and tell the other developer.
+2. **Implementation** in `server/service`: one object per session, built by a factory that receives the `Session`.
+   The session tells you who is calling: `session.accountId()` and `session.role()`.
+3. **SQL** only in `server/dao`, taking a `Connection`. Open the transaction in the service with `db.tx(c -> ...)`.
+   Throw `ServiceException` for anything the user can fix (`RULE` with a field message). Do not catch other
+   exceptions: the dispatcher turns them into a generic `SERVER` error and logs the detail.
+4. **Register it** once, in `ServerApp.registry()`:
+
+   ```java
+   registry.register(UserService.class, Role.USER, session -> new UserServiceImpl(session, db, accountDao, hub));
+   ```
+
+   `UserService` uses `Role.USER`, `AdminService` uses `Role.ADMIN`. A method marked `@Anonymous` skips the
+   sign-in and role checks.
+5. **Sign-in** in the implementation: check the password with `PasswordHasher.matches(password, account.passwordHash())`,
+   refuse a `LOCKED` or `DELETED` account, check that `account.role()` matches the service, then call
+   `session.signIn(account.id(), role)`. Use one generic message for "unknown user" and "wrong password".
+6. **Tell other users** with the `EventHub`: `hub.publish(accountId, new ServerEvent(Type.MESSAGE, conversationId))`.
+   After locking or deleting an account, call `hub.kick(accountId, new ServerEvent(Type.ACCOUNT_LOCKED, accountId))`
+   so its open sessions are closed.
+7. **Test** it with a service test on the real database (`DbTestBase`), and one round trip through
+   `RpcClient` if the method has a role rule.
+
+## 7. Layers and where things live
+
+| Package (`chatapp.server`) | Holds |
+| --- | --- |
+| `network` | `TcpServer`, `Dispatcher`, `Session`, `EventHub`, `ServiceRegistry`, `Role`. Do not put business rules here. |
+| `service` | Service implementations, `PasswordHasher`. Rules and transactions. |
+| `dao` | `Db` (transactions), `*Dao` (SQL only). |
+| `model` | Server-only records (for example `Account`). Never sent to a client. |
+| `config` | `ServerConfig`. |
+
+Passwords are hashed with PBKDF2 (`PasswordHasher`). Logs must not contain passwords, hashes or full messages.
+
+## 8. Git rules
+
+- Work on your own branch. Merge `main` in daily. Push to `main` only when `.\mvnw.cmd verify` is green with
+  `Skipped: 0` on the server module.
+- A change to `common` or another shared file goes in its own small commit, pushed the same day, with a message to the
+  other developer.
+- Stage files by path (`git add -A` is blocked by the hook). The commit hook runs `verify` offline.
+- One short daily update: done, next, blocked, contract changes.

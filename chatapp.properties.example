@@ -1,0 +1,22 @@
+# Copy to chatapp.properties (same folder as the jars) and fill in your values.
+# chatapp.properties is gitignored: never commit real passwords or API keys.
+
+# Server address. The clients read only these two lines.
+server.host=localhost
+server.port=5555
+
+# PostgreSQL (server only)
+db.url=jdbc:postgresql://localhost:5433/chatapp
+db.user=postgres
+db.password=
+
+# Mail for password reset (server only). Empty = "not configured" error; the rest of the app works.
+mail.host=smtp.gmail.com
+mail.port=587
+mail.user=
+mail.password=
+
+# LLM for chat suggestions (server only). Empty = "not configured" error; the rest of the app works.
+llm.url=
+llm.model=
+llm.api-key=

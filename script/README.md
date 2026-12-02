@@ -27,6 +27,24 @@ psql -d chatapp -v ON_ERROR_STOP=1 -f script/sample_data.sql
 The scripts also run unchanged in pgAdmin or DBeaver (open the file and execute it as a whole script).
 The database owner needs the right to create the `pg_trgm` extension (any owner can: it is a trusted extension).
 
+## Connect the server and the tests
+
+1. **Server:** copy `chatapp.properties.example` to `chatapp.properties` (gitignored) and set
+   `db.url=jdbc:postgresql://localhost:5433/chatapp`, `db.user=postgres`, `db.password=<your password>`.
+2. **Tests:** the database tests wipe and reload their database on every run, so give them a **second database
+   whose name contains `test`**. They refuse any other name.
+
+```powershell
+docker exec chatapp-db psql -U postgres -c "CREATE DATABASE chatapp_test"
+$env:CHATAPP_TEST_DB_URL = "jdbc:postgresql://localhost:5433/chatapp_test"
+$env:CHATAPP_TEST_DB_USER = "postgres"          # optional, this is the default
+$env:CHATAPP_TEST_DB_PASSWORD = "<your password>"
+.\mvnw.cmd verify
+```
+
+Without `CHATAPP_TEST_DB_URL` the database tests are **skipped**, and the build is still green. Look at the
+`Skipped:` number in the Maven summary: it must be 0 before you count server work as tested.
+
 ## Sample data
 
 Every account's password is `chatapp123`. Activity is simulated day by day from 1 Oct to 19 Nov 2026 12:00;

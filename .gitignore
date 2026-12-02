@@ -29,3 +29,6 @@ application-local.properties
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Real runtime config (copy chatapp.properties.example)
+chatapp.properties
