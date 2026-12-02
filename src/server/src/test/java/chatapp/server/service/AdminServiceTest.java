@@ -60,7 +60,7 @@ class AdminServiceTest extends DbTestBase {
     }
 
     private AdminServiceImpl service(Session s) {
-        return new AdminServiceImpl(s, db, accounts, 0);
+        return new AdminServiceImpl(s, db, accounts, hub, 0);
     }
 
     private static ServiceException refused(AdminServiceImpl service, String user, String password) {
@@ -162,7 +162,7 @@ class AdminServiceTest extends DbTestBase {
     @Test
     void endToEndOverTheRealSocket() throws Exception {
         ServiceRegistry registry = new ServiceRegistry();
-        registry.register(AdminService.class, Role.ADMIN, s -> new AdminServiceImpl(s, db, accounts, 0));
+        registry.register(AdminService.class, Role.ADMIN, s -> new AdminServiceImpl(s, db, accounts, hub, 0));
         try (TcpServer server = new TcpServer(0, new Dispatcher(registry), hub)) {
             server.start();
             try (RpcClient client = new RpcClient("localhost", server.boundPort())) {

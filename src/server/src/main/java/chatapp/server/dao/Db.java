@@ -17,7 +17,7 @@ import java.sql.SQLException;
 public final class Db {
 
     private static final Logger LOG = LoggerFactory.getLogger(Db.class);
-    static final String GENERIC = "Something went wrong on the server.";
+    public static final String GENERIC = "Something went wrong on the server.";
 
     @FunctionalInterface
     public interface Work<T> {

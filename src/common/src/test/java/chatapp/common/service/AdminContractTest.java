@@ -28,6 +28,22 @@ class AdminContractTest {
     }
 
     @Test
+    void usersDtosSurviveTheWireFilterAndTheFormHidesItsPassword() throws Exception {
+        var detail = new chatapp.common.dto.admin.UserDetail(5, "Ann Lee", "annlee", "ann@example.com", null,
+                java.time.LocalDate.of(2003, 1, 2), "Female", chatapp.common.enums.AccountStatus.LOCKED,
+                java.time.LocalDateTime.of(2026, 3, 4, 5, 6));
+        var list = new java.util.ArrayList<>(java.util.List.of(detail));
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ObjectOutputStream out = new ObjectOutputStream(bytes);
+        Wire.write(out, list);
+        try (var in = Wire.input(new ByteArrayInputStream(bytes.toByteArray()))) {
+            assertEquals(list, in.readObject());
+        }
+        var form = new chatapp.common.dto.admin.UserForm("A", "annlee", "a@b.co", null, null, "Male", "s3cretpw");
+        assertFalse(form.toString().contains("s3cretpw"));
+    }
+
+    @Test
     void onlySignInIsAnonymousAndNoMethodIsOverloaded() throws Exception {
         var methods = AdminService.class.getMethods();
         assertEquals(methods.length, new HashSet<>(Arrays.stream(methods).map(m -> m.getName()).toList()).size());

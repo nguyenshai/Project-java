@@ -3,12 +3,23 @@ package chatapp.server.service;
 import chatapp.common.ServiceException;
 import chatapp.common.ServiceException.Code;
 import chatapp.common.dto.admin.AdminProfile;
+import chatapp.common.dto.admin.FriendRow;
+import chatapp.common.dto.admin.LoginEvent;
+import chatapp.common.dto.admin.UserDetail;
+import chatapp.common.dto.admin.UserForm;
+import chatapp.common.dto.admin.UserGroupRow;
+import chatapp.common.dto.admin.UserRow;
+import chatapp.common.enums.AccountStatus;
 import chatapp.common.service.AdminService;
 import chatapp.server.dao.AccountDao;
 import chatapp.server.dao.Db;
 import chatapp.server.model.Account;
+import chatapp.server.network.EventHub;
 import chatapp.server.network.Role;
 import chatapp.server.network.Session;
+
+import java.time.LocalDate;
+import java.util.List;
 
 /** The administrator's service for one connection. */
 public final class AdminServiceImpl implements AdminService {
@@ -27,17 +38,19 @@ public final class AdminServiceImpl implements AdminService {
     private final Session session;
     private final Db db;
     private final AccountDao accounts;
+    private final AdminUsers users;
     private final long failureDelayMs;
     private int failures;
 
-    public AdminServiceImpl(Session session, Db db, AccountDao accounts) {
-        this(session, db, accounts, FAILURE_DELAY_MS);
+    public AdminServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub) {
+        this(session, db, accounts, hub, FAILURE_DELAY_MS);
     }
 
-    AdminServiceImpl(Session session, Db db, AccountDao accounts, long failureDelayMs) {
+    AdminServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, long failureDelayMs) {
         this.session = session;
         this.db = db;
         this.accounts = accounts;
+        this.users = new AdminUsers(session, db, accounts, hub);
         this.failureDelayMs = failureDelayMs;
     }
 
@@ -64,6 +77,63 @@ public final class AdminServiceImpl implements AdminService {
     @Override
     public void signOut() {
         session.signOut();
+    }
+
+    // ---- Users (F13): the rules live in AdminUsers ----
+
+    @Override
+    public List<UserRow> listUsers(String query, AccountStatus status) {
+        return users.list(query, status);
+    }
+
+    @Override
+    public UserDetail getUser(long id) {
+        return users.get(id);
+    }
+
+    @Override
+    public UserDetail addUser(UserForm form) {
+        return users.add(form);
+    }
+
+    @Override
+    public UserDetail updateUser(long id, UserForm form) {
+        return users.update(id, form);
+    }
+
+    @Override
+    public void deleteUser(long id) {
+        users.delete(id);
+    }
+
+    @Override
+    public UserDetail lockUser(long id) {
+        return users.lock(id);
+    }
+
+    @Override
+    public UserDetail unlockUser(long id) {
+        return users.unlock(id);
+    }
+
+    @Override
+    public void setPassword(long id, String newPassword) {
+        users.setPassword(id, newPassword);
+    }
+
+    @Override
+    public List<LoginEvent> loginHistory(long id, LocalDate from, LocalDate toExclusive) {
+        return users.loginHistory(id, from, toExclusive);
+    }
+
+    @Override
+    public List<FriendRow> friends(long id) {
+        return users.friends(id);
+    }
+
+    @Override
+    public List<UserGroupRow> groupsOf(long id) {
+        return users.groupsOf(id);
     }
 
     private ServiceException failed() {

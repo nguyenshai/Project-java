@@ -46,9 +46,9 @@ public class ServerApp {
     }
 
     @Bean
-    ServiceRegistry registry(Db db, AccountDao accounts) {
+    ServiceRegistry registry(Db db, AccountDao accounts, EventHub hub) {
         ServiceRegistry registry = new ServiceRegistry();
-        registry.register(AdminService.class, Role.ADMIN, session -> new AdminServiceImpl(session, db, accounts));
+        registry.register(AdminService.class, Role.ADMIN, session -> new AdminServiceImpl(session, db, accounts, hub));
         // Hai's UserService goes next to it:
         // registry.register(UserService.class, Role.USER, session -> new UserServiceImpl(session, db, accounts, hub));
         return registry;

@@ -2,7 +2,17 @@ package chatapp.common.service;
 
 import chatapp.common.ServiceException;
 import chatapp.common.dto.admin.AdminProfile;
+import chatapp.common.dto.admin.FriendRow;
+import chatapp.common.dto.admin.LoginEvent;
+import chatapp.common.dto.admin.UserDetail;
+import chatapp.common.dto.admin.UserForm;
+import chatapp.common.dto.admin.UserGroupRow;
+import chatapp.common.dto.admin.UserRow;
+import chatapp.common.enums.AccountStatus;
 import chatapp.common.net.Anonymous;
+
+import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Everything the Admin client may ask of the server. Every method except {@link #signIn} needs a signed-in
@@ -23,4 +33,45 @@ public interface AdminService {
 
     /** Ends the administrator session on this connection. */
     void signOut();
+
+    // ---- Users (F13). Only User accounts are managed here; administrators never appear. ----
+
+    /**
+     * Users whose name or username contains {@code query} (any letter case; null or blank means everyone),
+     * newest first. {@code status} is null for all, or ACTIVE or LOCKED. Deleted accounts are never listed.
+     */
+    List<UserRow> listUsers(String query, AccountStatus status);
+
+    /** @throws chatapp.common.ServiceException {@code RULE} when the user does not exist or was deleted */
+    UserDetail getUser(long id);
+
+    /**
+     * Adds an active user. The server checks every field and reports the failures by field name
+     * ({@code fullName, username, email, birthDate, gender, password}) in {@code ServiceException.fieldErrors()}.
+     */
+    UserDetail addUser(UserForm form);
+
+    /** Same checks as {@link #addUser}, except the password, which is ignored here (use {@link #setPassword}). */
+    UserDetail updateUser(long id, UserForm form);
+
+    /** Soft delete: the username becomes free again, and the user's open connections are closed. */
+    void deleteUser(long id);
+
+    /** Locks an active user, logs it, and closes the user's open connections. */
+    UserDetail lockUser(long id);
+
+    /** Unlocks a locked user and logs it. */
+    UserDetail unlockUser(long id);
+
+    /** Sets a new password (at least 8 characters). The user's open connections stay open. */
+    void setPassword(long id, String newPassword);
+
+    /** Sign-ins with {@code from <= time < toExclusive}, newest first. */
+    List<LoginEvent> loginHistory(long id, LocalDate from, LocalDate toExclusive);
+
+    /** Friends of the user, by name. Deleted accounts are left out. */
+    List<FriendRow> friends(long id);
+
+    /** Groups the user is a current member of, by name. */
+    List<UserGroupRow> groupsOf(long id);
 }
