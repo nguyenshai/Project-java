@@ -5,6 +5,8 @@ import chatapp.common.ServiceException;
 import chatapp.common.dto.admin.AdminProfile;
 import chatapp.common.dto.admin.FriendRow;
 import chatapp.common.dto.admin.LoginEvent;
+import chatapp.common.dto.admin.NewAccountRow;
+import chatapp.common.dto.admin.SignInRow;
 import chatapp.common.dto.admin.UserDetail;
 import chatapp.common.dto.admin.UserForm;
 import chatapp.common.dto.admin.UserGroupRow;
@@ -150,6 +152,36 @@ public final class PreviewAdminService implements AdminService {
         return data.signIns.stream().filter(s -> s.userId().equals(u.id()) && !s.at().toLocalDate().isBefore(from)
                 && s.at().toLocalDate().isBefore(toExclusive))
             .sorted(Comparator.comparing(PreviewData.SignIn::at).reversed()).map(s -> new LoginEvent(s.at())).toList();
+    }
+
+    @Override public List<SignInRow> signIns(String query, LocalDate from, LocalDate toExclusive) {
+        String q = text(query);
+        return data.signIns.stream()
+            .filter(s -> !s.at().toLocalDate().isBefore(from) && s.at().toLocalDate().isBefore(toExclusive))
+            .filter(s -> q.isEmpty() || (data.user(s.userId()) != null && matches(data.user(s.userId()), q)))
+            .sorted(Comparator.comparing(PreviewData.SignIn::at).reversed())
+            .map(s -> {
+                User u = data.user(s.userId());
+                return new SignInRow(idOf(s.userId()), u == null ? null : u.username(), u == null ? null : u.name(),
+                    u == null, s.at());
+            }).toList();
+    }
+
+    @Override public List<NewAccountRow> newAccounts(String query, LocalDate from, LocalDate toExclusive) {
+        String q = text(query);
+        return data.users.stream()
+            .filter(u -> !u.created().toLocalDate().isBefore(from) && u.created().toLocalDate().isBefore(toExclusive))
+            .filter(u -> q.isEmpty() || matches(u, q))
+            .sorted(Comparator.comparing(User::created).reversed())
+            .map(u -> new NewAccountRow(idOf(u.id()), u.username(), u.name(), false, u.created())).toList();
+    }
+
+    private static String text(String query) {
+        return query == null ? "" : query.strip().toLowerCase(Locale.ROOT).replaceFirst("^@", "");
+    }
+
+    private static boolean matches(User u, String q) {
+        return u.name().toLowerCase(Locale.ROOT).contains(q) || u.username().toLowerCase(Locale.ROOT).contains(q);
     }
 
     @Override public List<FriendRow> friends(long id) {

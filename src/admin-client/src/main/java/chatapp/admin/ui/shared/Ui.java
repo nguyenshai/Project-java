@@ -291,6 +291,27 @@ public final class Ui {
         return panel;
     }
 
+    /** A grid of small "label over value" cards (two rows when there are four). */
+    public static JPanel metrics(String[] labels, long[] values) {
+        JPanel row = new JPanel(new GridLayout(labels.length == 4 ? 2 : 1, 0, 8, 8));
+        row.setOpaque(false);
+        for (int i = 0; i < labels.length; i++) {
+            JPanel card = card(new BorderLayout(0, 3));
+            card.setBackground(SOFT);
+            card.add(muted(labels[i]), BorderLayout.NORTH);
+            card.add(label(String.valueOf(values[i]), 21, true));
+            row.add(card);
+        }
+        return row;
+    }
+
+    /** Shows the dates or times in one column with the given format (the cell values stay temporal objects). */
+    public static void temporalColumn(JTable table, int column, java.time.format.DateTimeFormatter formatter) {
+        table.getColumnModel().getColumn(column).setCellRenderer((grid, value, selected, focus, row, col) ->
+            grid.getDefaultRenderer(Object.class).getTableCellRendererComponent(grid,
+                value instanceof java.time.temporal.TemporalAccessor date ? formatter.format(date) : value, selected, focus, row, col));
+    }
+
     public static boolean matches(String query, String... fields) {
         String q = query.trim().toLowerCase(java.util.Locale.ROOT);
         for (String field : fields) if (field.toLowerCase(java.util.Locale.ROOT).contains(q)) return true;

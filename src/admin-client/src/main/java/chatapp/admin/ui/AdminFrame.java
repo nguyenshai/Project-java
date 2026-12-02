@@ -4,6 +4,7 @@ import chatapp.admin.network.AdminClient;
 import chatapp.admin.network.AdminClient.Authenticator;
 import chatapp.admin.ui.accounts.Accounts;
 import chatapp.admin.ui.accounts.Prompts;
+import chatapp.admin.ui.history.History;
 import chatapp.admin.ui.analytics.Analytics;
 import chatapp.admin.ui.login.AdminLogin;
 import chatapp.admin.ui.moderation.Moderation;
@@ -16,11 +17,15 @@ import chatapp.admin.ui.shared.Ui;
 import chatapp.common.dto.admin.AdminProfile;
 import javax.swing.*;
 import java.awt.*;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
 public final class AdminFrame extends JFrame {
+    /** The reporting time zone of the project; "today" and the default year follow it. */
+    private static final ZoneId REPORTING_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
     private final AdminLogin login;
@@ -91,13 +96,13 @@ public final class AdminFrame extends JFrame {
     public static JPanel createContent(Runnable onSignOut, String adminName) {
         Ui.install();
         PreviewData preview = new PreviewData();
-        return new Workspace(onSignOut, adminName, preview, new PreviewAdminService(preview), Background.INLINE);
+        return new Workspace(onSignOut, adminName, preview, new PreviewAdminService(preview), Background.INLINE, PreviewData.NOW.toLocalDate());
     }
 
     /** A workspace whose Users pages talk to {@code service}; the other pages still show the preview data. */
     public static JPanel createContent(Runnable onSignOut, String adminName, AdminService service, Background background) {
         Ui.install();
-        return new Workspace(onSignOut, adminName, new PreviewData(), service, background);
+        return new Workspace(onSignOut, adminName, new PreviewData(), service, background, LocalDate.now(REPORTING_ZONE));
     }
 
     public static AdminLogin createLogin(Authenticator authenticator, Consumer<AdminProfile> onSignedIn) {
@@ -109,20 +114,24 @@ public final class AdminFrame extends JFrame {
         private final PreviewData data;
         private final AdminService service;
         private final Background background;
-        private final PeriodPicker period = new PeriodPicker(PreviewData.NOW.getYear());
+        private final PeriodPicker period;
+        private final LocalDate today;
         private final JPanel content = new JPanel(new CardLayout());
         private final Map<String, JButton> buttons = new LinkedHashMap<>();
         private final Runnable onSignOut;
         private final String adminName;
         private Component current;
 
-        Workspace(Runnable onSignOut, String adminName, PreviewData data, AdminService service, Background background) {
+        Workspace(Runnable onSignOut, String adminName, PreviewData data, AdminService service, Background background,
+                  LocalDate today) {
             super(new BorderLayout());
             this.onSignOut = onSignOut;
             this.adminName = adminName;
             this.data = data;
             this.service = service;
             this.background = background;
+            this.today = today;
+            this.period = new PeriodPicker(today.getYear());
             add(sidebar(), BorderLayout.WEST);
             add(content, BorderLayout.CENTER);
             showPage("Users");
@@ -219,6 +228,7 @@ public final class AdminFrame extends JFrame {
             if (current != null) content.remove(current);
             current = switch (name) {
                 case "Users" -> new Accounts(service, period, background, Prompts.SWING);
+                case "Account History" -> new History(service, period, background, today);
                 case "Analytics" -> new Analytics(data, period);
                 default -> new Moderation(data, period, name);
             };

@@ -5,6 +5,8 @@ import chatapp.common.ServiceException.Code;
 import chatapp.common.dto.admin.AdminProfile;
 import chatapp.common.dto.admin.FriendRow;
 import chatapp.common.dto.admin.LoginEvent;
+import chatapp.common.dto.admin.NewAccountRow;
+import chatapp.common.dto.admin.SignInRow;
 import chatapp.common.dto.admin.UserDetail;
 import chatapp.common.dto.admin.UserForm;
 import chatapp.common.dto.admin.UserGroupRow;
@@ -13,6 +15,7 @@ import chatapp.common.enums.AccountStatus;
 import chatapp.common.service.AdminService;
 import chatapp.server.dao.AccountDao;
 import chatapp.server.dao.Db;
+import chatapp.server.dao.HistoryDao;
 import chatapp.server.model.Account;
 import chatapp.server.network.EventHub;
 import chatapp.server.network.Role;
@@ -39,6 +42,7 @@ public final class AdminServiceImpl implements AdminService {
     private final Db db;
     private final AccountDao accounts;
     private final AdminUsers users;
+    private final AdminHistory history;
     private final long failureDelayMs;
     private int failures;
 
@@ -51,6 +55,7 @@ public final class AdminServiceImpl implements AdminService {
         this.db = db;
         this.accounts = accounts;
         this.users = new AdminUsers(session, db, accounts, hub);
+        this.history = new AdminHistory(db, new HistoryDao());
         this.failureDelayMs = failureDelayMs;
     }
 
@@ -134,6 +139,18 @@ public final class AdminServiceImpl implements AdminService {
     @Override
     public List<UserGroupRow> groupsOf(long id) {
         return users.groupsOf(id);
+    }
+
+    // ---- Account History (F14, F17): read only, in AdminHistory ----
+
+    @Override
+    public List<SignInRow> signIns(String query, LocalDate from, LocalDate toExclusive) {
+        return history.signIns(query, from, toExclusive);
+    }
+
+    @Override
+    public List<NewAccountRow> newAccounts(String query, LocalDate from, LocalDate toExclusive) {
+        return history.newAccounts(query, from, toExclusive);
     }
 
     private ServiceException failed() {

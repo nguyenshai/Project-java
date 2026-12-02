@@ -182,6 +182,10 @@ class AdminServiceTest extends DbTestBase {
                                 "", "x", "bad", null, null, "?", "short"))).fieldErrors().keySet());
                 assertFalse(admin.loginHistory(detail.id(), java.time.LocalDate.of(2026, 10, 1),
                         java.time.LocalDate.of(2026, 12, 1)).isEmpty());
+                var year = java.time.LocalDate.of(2026, 1, 1);
+                assertEquals(722, admin.signIns(null, year, year.plusYears(1)).size());
+                assertEquals(22, admin.newAccounts(null, year, year.plusYears(1)).size());
+                assertThrows(ServiceException.class, () -> admin.signIns(null, year, year));
                 assertFalse(admin.friends(detail.id()).isEmpty());
                 assertFalse(admin.groupsOf(detail.id()).isEmpty());
                 admin.signOut();

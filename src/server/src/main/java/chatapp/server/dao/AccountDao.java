@@ -44,11 +44,7 @@ public final class AccountDao {
 
     /** Users whose name or username contains the text (any case), newest first. Null status means all. */
     public List<UserRow> listUsers(Connection c, String query, AccountStatus status) throws SQLException {
-        String text = query == null ? "" : query.strip();
-        if (text.startsWith("@")) {
-            text = text.substring(1);
-        }
-        String like = "%" + text.toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        String like = Sql.contains(query);
         try (PreparedStatement ps = c.prepareStatement("SELECT " + USER_COLUMNS + " FROM user_account "
                 + "WHERE system_role = 'USER' AND status <> 'DELETED' AND (?::varchar IS NULL OR status = ?) "
                 + "AND (lower(full_name) LIKE ? ESCAPE '\\' OR lower(username) LIKE ? ESCAPE '\\') "

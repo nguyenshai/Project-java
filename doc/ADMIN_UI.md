@@ -28,9 +28,10 @@ chatapp.admin
     ├── AdminFrame           CardLayout: Login ↔ Workspace (sidebar + CardLayout of screens)
     ├── login/AdminLogin     Admin-only sign-in page (separate from the User client's login)
     ├── accounts/Accounts    Users screen
-    ├── moderation/Moderation  Account History, Chat Groups, Spam Reports
+    ├── history/History      Account History (Sign-ins, New Accounts), on AdminService
+    ├── moderation/Moderation  Chat Groups, Spam Reports (still on PreviewData)
     ├── analytics/Analytics  Overview, Friend Counts, Activity
-    ├── preview/PreviewData  in-memory stand-in for the server
+    ├── preview/PreviewData  in-memory data; PreviewAdminService exposes it as an AdminService for tests
     └── shared
         ├── Screen           base class: page(title) builds a page, display(page) swaps the scrollable body
         ├── Ui               colors, fonts, widget factories (button, field, search, table, rows, onRow, tabs, choice, card, icon)
@@ -77,10 +78,10 @@ Sorting is done by clicking a column header (`Ui.table` enables `setAutoCreateRo
 | 1d Update password | F13 | Users → Update password | `Accounts.password` (validates only) |
 | 1e Login history | F13 | Users → Login History tab | `Accounts.history` |
 | 1f Friend list | F13 | Users → Friends & Groups tab | `Accounts.relationships` |
-| 2 Sign-ins in time order (time, username, full name) | F14 | Account History → Sign-ins | `Moderation.history(false)` |
+| 2 Sign-ins in time order (time, username, full name) | F14 | Account History → Sign-ins | `History` (Sign-ins tab) |
 | 3 Chat groups: sort name/created, filter name, members, admins | F15 | Chat Groups → Members / Group admins tabs | `Moderation.groups`, `Moderation.group` |
 | 4 Spam reports: sort time/username, filter time/username, lock | F16 | Spam Reports → Reports, report detail | `Moderation.reports`, `Moderation.reportDetail` |
-| 5 New registrations in a period: sort, filter name | F17 | Account History → New Accounts | `Moderation.history(true)` |
+| 5 New registrations in a period: sort, filter name | F17 | Account History → New Accounts | `History` (New Accounts tab) |
 | 6 Registrations per month chart | F18 | Analytics → Overview (Graph: Registrations) | `Analytics.overview` |
 | 7 Users with direct / friends-of-friends counts, filters `= < >` | F19 | Analytics → Friend Counts | `Analytics.friendCounts`, `friendDetail` |
 | 8 Active users in a period with opens / people / groups, filters `= < >` | F20 | Analytics → Activity | `Analytics.activity` |

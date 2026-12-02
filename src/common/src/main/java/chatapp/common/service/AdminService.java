@@ -4,6 +4,8 @@ import chatapp.common.ServiceException;
 import chatapp.common.dto.admin.AdminProfile;
 import chatapp.common.dto.admin.FriendRow;
 import chatapp.common.dto.admin.LoginEvent;
+import chatapp.common.dto.admin.NewAccountRow;
+import chatapp.common.dto.admin.SignInRow;
 import chatapp.common.dto.admin.UserDetail;
 import chatapp.common.dto.admin.UserForm;
 import chatapp.common.dto.admin.UserGroupRow;
@@ -74,4 +76,17 @@ public interface AdminService {
 
     /** Groups the user is a current member of, by name. */
     List<UserGroupRow> groupsOf(long id);
+
+    // ---- Account History (F14, F17). Deleted accounts stay in the lists, masked (see SignInRow). ----
+
+    /**
+     * Sign-ins of Users with {@code from <= time < toExclusive}, newest first. {@code query} (null or blank for all)
+     * matches name or username; deleted accounts are not searchable.
+     *
+     * @throws chatapp.common.ServiceException {@code RULE} for a bad period or more than 20,000 results
+     */
+    List<SignInRow> signIns(String query, LocalDate from, LocalDate toExclusive);
+
+    /** Users who registered with {@code from <= created < toExclusive}, newest first; same rules as {@link #signIns}. */
+    List<NewAccountRow> newAccounts(String query, LocalDate from, LocalDate toExclusive);
 }

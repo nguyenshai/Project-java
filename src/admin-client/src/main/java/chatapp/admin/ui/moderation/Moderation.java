@@ -27,82 +27,9 @@ public final class Moderation extends Screen {
         this.data = data;
         this.period = period;
         switch (page) {
-            case "Chat Groups" -> groups();
             case "Spam Reports" -> reports(false);
-            default -> history(false);
+            default -> groups();
         }
-    }
-
-    private void history(boolean registrations) {
-        JPanel page = page("Account History");
-        Ui.add(page, Ui.tabs(registrations ? "New Accounts" : "Sign-ins", new String[]{"Sign-ins", "New Accounts"},
-            t -> history(t.equals("New Accounts"))));
-        JPanel tools = Ui.row();
-        JTextField search = Ui.field("Search name or username", 24);
-        tools.add(Ui.search(search));
-        JPanel results = Ui.column();
-        Runnable update = () -> {
-            results.removeAll();
-            var range = period.range();
-            if (registrations) {
-                JTable table = Ui.table("Created", "Username", "Full name");
-                var users = data.users.stream().filter(u -> range.includes(u.created().toLocalDate())
-                    && Ui.matches(search.getText(), u.name(), data.handle(u.id())))
-                    .sorted(Comparator.comparing(User::created).reversed()).toList();
-                JPanel split = new JPanel(new GridLayout(1, 2, 16, 0));
-                split.setOpaque(false);
-                split.add(Ui.scrollTable(table));
-                Ui.rows(table, users.stream().map(u -> new Object[]{u.created(), data.handle(u.id()), u.name()}).toList());
-                timestampColumn(table, 0);
-                JPanel chart = Ui.card(new BorderLayout(0, 12));
-                chart.add(Ui.label("Monthly registrations", 17, true), BorderLayout.NORTH);
-                chart.add(BarChart.forDates(period.year(), users.stream().map(u -> u.created().toLocalDate()).toList()));
-                split.add(chart);
-                Ui.add(results, split);
-            } else {
-                var rows = data.signIns.stream().filter(s -> range.includes(s.at().toLocalDate())
-                    && Ui.matches(search.getText(), data.name(s.userId()), data.handle(s.userId())))
-                    .sorted(Comparator.comparing(SignIn::at).reversed()).toList();
-                JPanel split = new JPanel(new GridLayout(1, 2, 16, 0));
-                split.setOpaque(false);
-                JTable table = Ui.table("Timestamp", "Username", "Full name");
-                split.add(Ui.scrollTable(table));
-                Ui.rows(table, rows.stream().map(s -> new Object[]{s.at(), data.handle(s.userId()), data.name(s.userId())}).toList());
-                timestampColumn(table, 0);
-                JPanel chart = Ui.column();
-                Ui.add(chart, Ui.label("Sign-in Activity", 17, true));
-                var dates = rows.stream().map(s -> s.at().toLocalDate()).toList();
-                var byDay = dates.stream().collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
-                LocalDate peak = byDay.keySet().stream().max(Comparator.comparingLong((LocalDate d) -> byDay.get(d))
-                    .thenComparing(Comparator.naturalOrder())).orElse(null);
-                LocalDate cutoff = PreviewData.NOW.toLocalDate();
-                LocalDate lastDay = range.to().isBefore(cutoff) ? range.to() : cutoff;
-                LocalDate quiet = dates.isEmpty() ? null : range.from().datesUntil(lastDay.plusDays(1))
-                    .min(Comparator.comparingLong((LocalDate d) -> byDay.getOrDefault(d, 0L)).thenComparing(Comparator.reverseOrder()))
-                    .orElse(null);
-                Ui.add(chart, metrics(new String[]{"Total sign-ins", "Unique users", dayLabel("Peak day", peak), dayLabel("Quietest day", quiet)},
-                    new long[]{rows.size(), rows.stream().map(SignIn::userId).distinct().count(),
-                        peak == null ? 0 : byDay.get(peak), quiet == null ? 0 : byDay.getOrDefault(quiet, 0L)}));
-                Ui.add(chart, Ui.label("Monthly sign-ins", 14, true));
-                Ui.add(chart, BarChart.forDates(period.year(), dates));
-                JPanel chartCard = Ui.card(new BorderLayout());
-                chartCard.add(chart);
-                split.add(chartCard);
-                Ui.add(results, split);
-            }
-            results.revalidate();
-            results.repaint();
-        };
-        tools.add(period.button(update));
-        Ui.add(page, tools);
-        Ui.add(page, results);
-        Ui.onText(search, update);
-        update.run();
-        display(page);
-    }
-
-    private static String dayLabel(String title, LocalDate date) {
-        return date == null ? title : title + " · " + date.format(DateTimeFormatter.ofPattern("MMM d", java.util.Locale.ENGLISH));
     }
 
     private void groups() {
@@ -354,23 +281,9 @@ public final class Moderation extends Screen {
     }
 
     private JPanel metrics(String[] labels, long[] values) {
-        JPanel row = new JPanel(new GridLayout(labels.length == 4 ? 2 : 1, 0, 8, 8));
-        row.setOpaque(false);
-        for (int i = 0; i < labels.length; i++) {
-            JPanel card = Ui.card(new BorderLayout(0, 3));
-            card.setBackground(Ui.SOFT);
-            card.add(Ui.muted(labels[i]), BorderLayout.NORTH);
-            card.add(Ui.label(String.valueOf(values[i]), 21, true));
-            row.add(card);
-        }
-        return row;
+        return Ui.metrics(labels, values);
     }
 
-    private static void dateColumn(JTable table, int i) { formattedColumn(table, i, DATE); }
-    private static void timestampColumn(JTable table, int i) { formattedColumn(table, i, TIME); }
-    private static void formattedColumn(JTable table, int i, DateTimeFormatter formatter) {
-        table.getColumnModel().getColumn(i).setCellRenderer((grid, value, selected, focus, row, col) ->
-            grid.getDefaultRenderer(Object.class).getTableCellRendererComponent(grid,
-                value instanceof java.time.temporal.TemporalAccessor date ? formatter.format(date) : value, selected, focus, row, col));
-    }
+    private static void dateColumn(JTable table, int i) { Ui.temporalColumn(table, i, DATE); }
+    private static void timestampColumn(JTable table, int i) { Ui.temporalColumn(table, i, TIME); }
 }
