@@ -59,6 +59,25 @@ public final class AdminClient implements AutoCloseable {
         return current.service(AdminService.class).signIn(username, password);
     }
 
+    /**
+     * The administrator's service for the screens. It always talks to the current connection, so a screen keeps
+     * working after a reconnect; with no connection every call fails with {@code CONNECTION}.
+     */
+    public AdminService service() {
+        return (AdminService) java.lang.reflect.Proxy.newProxyInstance(AdminService.class.getClassLoader(),
+                new Class<?>[]{AdminService.class}, (proxy, method, args) -> {
+                    RpcClient current = rpc;
+                    if (current == null) {
+                        throw new ServiceException(ServiceException.Code.CONNECTION, "Not connected to the server.");
+                    }
+                    try {
+                        return method.invoke(current.service(AdminService.class), args);
+                    } catch (java.lang.reflect.InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+    }
+
     public synchronized void signOut() {
         RpcClient current = rpc;
         rpc = null; // so closing it below is not reported as a lost connection

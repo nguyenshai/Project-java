@@ -65,6 +65,12 @@ rpc.onEvent(event -> SwingUtilities.invokeLater(() -> refresh(event)));
 - Calls from several threads on one `RpcClient` are allowed. The server runs the calls of one connection one after
   another.
 
+**In a Swing screen** the admin client wraps this in `Background` (`chatapp.admin.ui.shared`):
+`background.run(() -> service.listUsers(text, status), rows -> show(rows), error -> showError(error))`. The first
+lambda runs on a background thread; the other two run on the Swing thread. Tests pass `Background.INLINE`, which
+runs everything at once, and the in-memory `PreviewAdminService` instead of a server. The Users pages in
+`chatapp.admin.ui.accounts.Accounts` are the working example, with dialogs behind `Prompts` so tests can script them.
+
 ### Error codes (`ServiceException.code()`)
 
 | Code | Meaning | What the UI does |
@@ -118,6 +124,14 @@ rpc.onEvent(event -> SwingUtilities.invokeLater(() -> refresh(event)));
    so its open sessions are closed.
 7. **Test** it with a service test on the real database (`DbTestBase`), and one round trip through
    `RpcClient` if the method has a role rule.
+
+### Known limit: a new password and the user's encryption key
+
+`user_key.encrypted_private_key` is encrypted with a key derived from the user's password. When an administrator sets
+a new password (`AdminService.setPassword`), only `password_hash` changes, so that user can no longer unlock the old
+private key and cannot read older encrypted group messages. The same happens after a password reset by email. The
+User client should handle "cannot decrypt my private key" by creating a new key pair and asking the groups for new
+key shares.
 
 ## 7. Layers and where things live
 

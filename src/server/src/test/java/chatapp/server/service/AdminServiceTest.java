@@ -171,6 +171,19 @@ class AdminServiceTest extends DbTestBase {
                 assertEquals(AdminServiceImpl.WRONG,
                         assertThrows(ServiceException.class, () -> admin.signIn("admin", "x")).getMessage());
                 assertEquals("admin", admin.signIn("admin", "chatapp123").username());
+                // the Users DTOs (dates, enums, field errors) must pass the wire filter both ways
+                var users = admin.listUsers("maya", null);
+                assertEquals("mayachen", users.get(0).username());
+                var detail = admin.getUser(users.get(0).id());
+                assertEquals(java.time.LocalDate.of(2003, 6, 14), detail.birthDate());
+                assertEquals(chatapp.common.enums.AccountStatus.ACTIVE, detail.status());
+                assertEquals(java.util.Set.of("fullName", "username", "email", "gender", "password"),
+                        assertThrows(ServiceException.class, () -> admin.addUser(new chatapp.common.dto.admin.UserForm(
+                                "", "x", "bad", null, null, "?", "short"))).fieldErrors().keySet());
+                assertFalse(admin.loginHistory(detail.id(), java.time.LocalDate.of(2026, 10, 1),
+                        java.time.LocalDate.of(2026, 12, 1)).isEmpty());
+                assertFalse(admin.friends(detail.id()).isEmpty());
+                assertFalse(admin.groupsOf(detail.id()).isEmpty());
                 admin.signOut();
                 assertEquals(Code.NOT_SIGNED_IN, assertThrows(ServiceException.class, admin::signOut).code());
             }

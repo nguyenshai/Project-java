@@ -3,10 +3,14 @@ package chatapp.admin.ui;
 import chatapp.admin.network.AdminClient;
 import chatapp.admin.network.AdminClient.Authenticator;
 import chatapp.admin.ui.accounts.Accounts;
+import chatapp.admin.ui.accounts.Prompts;
 import chatapp.admin.ui.analytics.Analytics;
 import chatapp.admin.ui.login.AdminLogin;
 import chatapp.admin.ui.moderation.Moderation;
+import chatapp.admin.ui.preview.PreviewAdminService;
 import chatapp.admin.ui.preview.PreviewData;
+import chatapp.admin.ui.shared.Background;
+import chatapp.common.service.AdminService;
 import chatapp.admin.ui.shared.PeriodPicker;
 import chatapp.admin.ui.shared.Ui;
 import chatapp.common.dto.admin.AdminProfile;
@@ -45,7 +49,7 @@ public final class AdminFrame extends JFrame {
     /** Opens a fresh workspace, so preview edits from a previous session are discarded. */
     private void showWorkspace(AdminProfile profile) {
         if (workspace != null) root.remove(workspace);
-        workspace = createContent(this::signOut, profile.fullName());
+        workspace = createContent(this::signOut, profile.fullName(), client.service(), Background.swing());
         root.add(workspace, "Workspace");
         signedIn = true;
         cards.show(root, "Workspace");
@@ -86,7 +90,14 @@ public final class AdminFrame extends JFrame {
 
     public static JPanel createContent(Runnable onSignOut, String adminName) {
         Ui.install();
-        return new Workspace(onSignOut, adminName);
+        PreviewData preview = new PreviewData();
+        return new Workspace(onSignOut, adminName, preview, new PreviewAdminService(preview), Background.INLINE);
+    }
+
+    /** A workspace whose Users pages talk to {@code service}; the other pages still show the preview data. */
+    public static JPanel createContent(Runnable onSignOut, String adminName, AdminService service, Background background) {
+        Ui.install();
+        return new Workspace(onSignOut, adminName, new PreviewData(), service, background);
     }
 
     public static AdminLogin createLogin(Authenticator authenticator, Consumer<AdminProfile> onSignedIn) {
@@ -95,7 +106,9 @@ public final class AdminFrame extends JFrame {
     }
 
     private static final class Workspace extends JPanel {
-        private final PreviewData data = new PreviewData();
+        private final PreviewData data;
+        private final AdminService service;
+        private final Background background;
         private final PeriodPicker period = new PeriodPicker(PreviewData.NOW.getYear());
         private final JPanel content = new JPanel(new CardLayout());
         private final Map<String, JButton> buttons = new LinkedHashMap<>();
@@ -103,10 +116,13 @@ public final class AdminFrame extends JFrame {
         private final String adminName;
         private Component current;
 
-        Workspace(Runnable onSignOut, String adminName) {
+        Workspace(Runnable onSignOut, String adminName, PreviewData data, AdminService service, Background background) {
             super(new BorderLayout());
             this.onSignOut = onSignOut;
             this.adminName = adminName;
+            this.data = data;
+            this.service = service;
+            this.background = background;
             add(sidebar(), BorderLayout.WEST);
             add(content, BorderLayout.CENTER);
             showPage("Users");
@@ -202,7 +218,7 @@ public final class AdminFrame extends JFrame {
             }
             if (current != null) content.remove(current);
             current = switch (name) {
-                case "Users" -> new Accounts(data, period);
+                case "Users" -> new Accounts(service, period, background, Prompts.SWING);
                 case "Analytics" -> new Analytics(data, period);
                 default -> new Moderation(data, period, name);
             };
