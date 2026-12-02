@@ -1,6 +1,8 @@
 package chatapp.server;
 
 import chatapp.server.config.ServerConfig;
+import chatapp.server.dao.AccountDao;
+import chatapp.server.dao.Db;
 import chatapp.server.network.Dispatcher;
 import chatapp.server.network.EventHub;
 import chatapp.server.network.ServiceRegistry;
@@ -28,6 +30,16 @@ public class ServerApp {
     @Bean
     EventHub eventHub() {
         return new EventHub();
+    }
+
+    @Bean
+    Db db(ServerConfig config) {
+        return new Db(config.dbUrl(), config.dbUser(), config.dbPassword());
+    }
+
+    @Bean
+    AccountDao accountDao() {
+        return new AccountDao();
     }
 
     @Bean
