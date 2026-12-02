@@ -1,5 +1,7 @@
 package chatapp.admin.ui;
 
+import chatapp.admin.network.AdminClient;
+import chatapp.admin.network.AdminClient.Authenticator;
 import chatapp.admin.ui.accounts.Accounts;
 import chatapp.admin.ui.analytics.Analytics;
 import chatapp.admin.ui.login.AdminLogin;
@@ -7,22 +9,32 @@ import chatapp.admin.ui.moderation.Moderation;
 import chatapp.admin.ui.preview.PreviewData;
 import chatapp.admin.ui.shared.PeriodPicker;
 import chatapp.admin.ui.shared.Ui;
+import chatapp.common.dto.admin.AdminProfile;
 import javax.swing.*;
 import java.awt.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public final class AdminFrame extends JFrame {
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
     private final AdminLogin login;
+    private final AdminClient client;
     private JPanel workspace;
+    private boolean signedIn;
 
     public AdminFrame() {
+        this(AdminClient.fromConfig());
+    }
+
+    public AdminFrame(AdminClient client) {
         super("ChatApp Admin");
+        this.client = client;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         Ui.install();
-        login = new AdminLogin(this::showWorkspace);
+        login = new AdminLogin(client::signIn, this::showWorkspace);
+        client.onConnectionLost(() -> SwingUtilities.invokeLater(this::connectionLost));
         root.add(login, "Login");
         setContentPane(root);
         setSize(1280, 800);
@@ -31,11 +43,23 @@ public final class AdminFrame extends JFrame {
     }
 
     /** Opens a fresh workspace, so preview edits from a previous session are discarded. */
-    private void showWorkspace() {
+    private void showWorkspace(AdminProfile profile) {
         if (workspace != null) root.remove(workspace);
-        workspace = createContent(this::showLogin);
+        workspace = createContent(this::signOut, profile.fullName());
         root.add(workspace, "Workspace");
+        signedIn = true;
         cards.show(root, "Workspace");
+    }
+
+    private void signOut() {
+        signedIn = false;
+        new SwingWorker<Void, Void>() { // the server call must not block the Swing thread
+            @Override protected Void doInBackground() {
+                client.signOut();
+                return null;
+            }
+        }.execute();
+        showLogin();
     }
 
     private void showLogin() {
@@ -43,19 +67,31 @@ public final class AdminFrame extends JFrame {
         cards.show(root, "Login");
     }
 
+    /** The server ended the connection while an administrator was signed in. */
+    private void connectionLost() {
+        if (!signedIn) return; // a failed sign-in already shows its own message
+        signedIn = false;
+        showLogin();
+        login.showMessage("The connection to the server was lost. Sign in again.");
+    }
+
     /** The signed-in workspace without a sign-out target; used directly by tests. */
     public static JPanel createContent() {
-        return createContent(() -> {});
+        return createContent(() -> {}, PreviewData.ADMIN_NAME);
     }
 
     public static JPanel createContent(Runnable onSignOut) {
-        Ui.install();
-        return new Workspace(onSignOut);
+        return createContent(onSignOut, PreviewData.ADMIN_NAME);
     }
 
-    public static AdminLogin createLogin(Runnable onSignIn) {
+    public static JPanel createContent(Runnable onSignOut, String adminName) {
         Ui.install();
-        return new AdminLogin(onSignIn);
+        return new Workspace(onSignOut, adminName);
+    }
+
+    public static AdminLogin createLogin(Authenticator authenticator, Consumer<AdminProfile> onSignedIn) {
+        Ui.install();
+        return new AdminLogin(authenticator, onSignedIn);
     }
 
     private static final class Workspace extends JPanel {
@@ -64,11 +100,13 @@ public final class AdminFrame extends JFrame {
         private final JPanel content = new JPanel(new CardLayout());
         private final Map<String, JButton> buttons = new LinkedHashMap<>();
         private final Runnable onSignOut;
+        private final String adminName;
         private Component current;
 
-        Workspace(Runnable onSignOut) {
+        Workspace(Runnable onSignOut, String adminName) {
             super(new BorderLayout());
             this.onSignOut = onSignOut;
+            this.adminName = adminName;
             add(sidebar(), BorderLayout.WEST);
             add(content, BorderLayout.CENTER);
             showPage("Users");
@@ -104,7 +142,7 @@ public final class AdminFrame extends JFrame {
             divider.setForeground(Ui.RAIL_ACTIVE);
             divider.setMaximumSize(new Dimension(192, 1));
             side.add(divider);
-            JLabel admin = Ui.label("   " + PreviewData.ADMIN_NAME, 13, true);
+            JLabel admin = Ui.label("   " + adminName, 13, true);
             admin.setForeground(Color.WHITE);
             side.add(Box.createVerticalStrut(12));
             side.add(admin);

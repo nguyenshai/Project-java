@@ -1,0 +1,189 @@
+package chatapp.server.service;
+
+import chatapp.common.ServiceException;
+import chatapp.common.ServiceException.Code;
+import chatapp.common.dto.admin.AdminProfile;
+import chatapp.common.net.Call;
+import chatapp.common.net.RpcClient;
+import chatapp.common.service.AdminService;
+import chatapp.server.dao.AccountDao;
+import chatapp.server.dao.DbTestBase;
+import chatapp.server.network.Dispatcher;
+import chatapp.server.network.EventHub;
+import chatapp.server.network.Role;
+import chatapp.server.network.ServiceRegistry;
+import chatapp.server.network.Session;
+import chatapp.server.network.TcpServer;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.ObjectOutputStream;
+import java.sql.SQLException;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class AdminServiceTest extends DbTestBase {
+
+    private final EventHub hub = new EventHub();
+    private final AccountDao accounts = new AccountDao();
+
+    @BeforeAll
+    static void extraAdmins() {
+        String hash = PasswordHasher.hash("chatapp123");
+        db.tx(c -> {
+            add(c, "lockedadmin", hash, "LOCKED", null);
+            add(c, "goneadmin", hash, "DELETED", "now()");
+            return null;
+        });
+    }
+
+    private static void add(java.sql.Connection c, String name, String hash, String status, String deletedAt)
+            throws SQLException {
+        try (var ps = c.prepareStatement("INSERT INTO user_account (username, password_hash, full_name, gender, email,"
+                + " system_role, status, deleted_at) VALUES (?, ?, 'Extra Admin', 'Other', ?, 'ADMIN', ?, "
+                + (deletedAt == null ? "NULL" : deletedAt) + ")")) {
+            ps.setString(1, name);
+            ps.setString(2, hash);
+            ps.setString(3, name + "@example.com");
+            ps.setString(4, status);
+            ps.executeUpdate();
+        }
+    }
+
+    private Session session() throws IOException {
+        return new Session(new ObjectOutputStream(new ByteArrayOutputStream()), () -> { }, hub);
+    }
+
+    private AdminServiceImpl service(Session s) {
+        return new AdminServiceImpl(s, db, accounts, 0);
+    }
+
+    private static ServiceException refused(AdminServiceImpl service, String user, String password) {
+        return assertThrows(ServiceException.class, () -> service.signIn(user, password));
+    }
+
+    @Test
+    void adminSignsInAndTheSessionBecomesAnAdmin() throws IOException {
+        Session s = session();
+        AdminProfile p = service(s).signIn("admin", "chatapp123");
+        assertEquals("admin", p.username());
+        assertEquals("Admin", p.fullName());
+        assertTrue(s.isSignedIn());
+        assertEquals(Role.ADMIN, s.role());
+        assertEquals(p.id(), s.accountId());
+        assertTrue(hub.isOnline(p.id()));
+    }
+
+    @Test
+    void usernameIsTrimmedAndCaseInsensitive() throws IOException {
+        assertEquals("admin", service(session()).signIn("  ADMIN ", "chatapp123").username());
+    }
+
+    @Test
+    void everyKindOfWrongSignInGetsTheSameAnswer() throws IOException {
+        for (String[] attempt : new String[][]{
+                {"admin", "wrong"}, {"nobody_here", "chatapp123"}, {"mayachen", "chatapp123"}, // a normal user
+                {"goneadmin", "chatapp123"}, {"", "chatapp123"}, {null, "x"}, {"admin", null}}) {
+            ServiceException e = refused(service(session()), attempt[0], attempt[1]); // new connection each time
+            assertEquals(Code.RULE, e.code());
+            assertEquals(AdminServiceImpl.WRONG, e.getMessage());
+        }
+    }
+
+    @Test
+    void lockedAdminIsToldSoOnlyAfterTheRightPassword() throws IOException {
+        Session s = session();
+        AdminServiceImpl svc = service(s);
+        assertEquals(Code.ACCOUNT_LOCKED, refused(svc, "lockedadmin", "chatapp123").code());
+        assertEquals(AdminServiceImpl.WRONG, refused(svc, "lockedadmin", "nope").getMessage());
+        assertFalse(s.isSignedIn());
+    }
+
+    @Test
+    void failedAttemptsLeaveTheSessionSignedOut() throws IOException {
+        Session s = session();
+        refused(service(s), "admin", "wrong");
+        assertFalse(s.isSignedIn());
+    }
+
+    @Test
+    void fiveWrongTriesAskTheServerToHangUpAndLaterTriesAreRefused() throws IOException {
+        Session s = session();
+        AdminServiceImpl svc = service(s);
+        for (int i = 0; i < AdminServiceImpl.MAX_FAILURES; i++) {
+            assertFalse(s.closeRequested());
+            refused(svc, "admin", "wrong");
+        }
+        assertTrue(s.closeRequested());
+        assertEquals(AdminServiceImpl.TOO_MANY, refused(svc, "admin", "chatapp123").getMessage());
+        assertFalse(s.isSignedIn());
+    }
+
+    @Test
+    void aSuccessfulSignInResetsTheCount() throws IOException {
+        Session s = session();
+        AdminServiceImpl svc = service(s);
+        for (int i = 0; i < AdminServiceImpl.MAX_FAILURES - 1; i++) {
+            refused(svc, "admin", "wrong");
+        }
+        svc.signIn("admin", "chatapp123");
+        svc.signOut();
+        for (int i = 0; i < AdminServiceImpl.MAX_FAILURES - 1; i++) {
+            refused(svc, "admin", "wrong");
+        }
+        assertFalse(s.closeRequested());
+    }
+
+    @Test
+    void signOutEndsTheSession() throws IOException {
+        Session s = session();
+        AdminServiceImpl svc = service(s);
+        long id = svc.signIn("admin", "chatapp123").id();
+        svc.signOut();
+        assertFalse(s.isSignedIn());
+        assertFalse(hub.isOnline(id));
+    }
+
+    @Test
+    void aUserSessionCannotCallAdminMethods() throws IOException {
+        Session s = session();
+        s.signIn(2, Role.USER);
+        ServiceRegistry registry = new ServiceRegistry();
+        registry.register(AdminService.class, Role.ADMIN, x -> service(x));
+        var reply = new Dispatcher(registry).handle(s, new Call(1, "AdminService", "signOut", new Object[0]));
+        assertEquals(Code.FORBIDDEN, reply.error().code());
+    }
+
+    @Test
+    void endToEndOverTheRealSocket() throws Exception {
+        ServiceRegistry registry = new ServiceRegistry();
+        registry.register(AdminService.class, Role.ADMIN, s -> new AdminServiceImpl(s, db, accounts, 0));
+        try (TcpServer server = new TcpServer(0, new Dispatcher(registry), hub)) {
+            server.start();
+            try (RpcClient client = new RpcClient("localhost", server.boundPort())) {
+                AdminService admin = client.service(AdminService.class);
+                assertEquals(Code.NOT_SIGNED_IN, assertThrows(ServiceException.class, admin::signOut).code());
+                assertEquals(AdminServiceImpl.WRONG,
+                        assertThrows(ServiceException.class, () -> admin.signIn("admin", "x")).getMessage());
+                assertEquals("admin", admin.signIn("admin", "chatapp123").username());
+                admin.signOut();
+                assertEquals(Code.NOT_SIGNED_IN, assertThrows(ServiceException.class, admin::signOut).code());
+            }
+            try (RpcClient client = new RpcClient("localhost", server.boundPort())) {
+                AdminService admin = client.service(AdminService.class);
+                for (int i = 0; i < AdminServiceImpl.MAX_FAILURES; i++) {
+                    assertThrows(ServiceException.class, () -> admin.signIn("admin", "x"));
+                }
+                for (int i = 0; i < 100 && client.isConnected(); i++) {
+                    Thread.sleep(20);
+                }
+                assertFalse(client.isConnected()); // hung up after the fifth wrong try
+            }
+        }
+    }
+}

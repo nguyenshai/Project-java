@@ -22,6 +22,7 @@ public final class Session implements AutoCloseable {
     private final Map<String, Object> services = new ConcurrentHashMap<>();
     private volatile long accountId;
     private volatile Role role;
+    private volatile boolean closeAfterReply;
 
     public Session(ObjectOutputStream out, Closeable link, EventHub hub) {
         this.out = out;
@@ -60,6 +61,15 @@ public final class Session implements AutoCloseable {
         }
         role = null;
         accountId = 0;
+    }
+
+    /** Asks the server to close this connection once the reply to the current call has been sent. */
+    public void closeAfterReply() {
+        closeAfterReply = true;
+    }
+
+    public boolean closeRequested() {
+        return closeAfterReply;
     }
 
     /** Service objects of this session, keyed by service name; built by the dispatcher. */

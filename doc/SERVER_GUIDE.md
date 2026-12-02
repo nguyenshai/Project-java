@@ -110,6 +110,9 @@ rpc.onEvent(event -> SwingUtilities.invokeLater(() -> refresh(event)));
 5. **Sign-in** in the implementation: check the password with `PasswordHasher.matches(password, account.passwordHash())`,
    refuse a `LOCKED` or `DELETED` account, check that `account.role()` matches the service, then call
    `session.signIn(account.id(), role)`. Use one generic message for "unknown user" and "wrong password".
+   `AdminServiceImpl` is the working example (`server/service`): the user app does the mirror image and refuses
+   `ADMIN` accounts with the same generic message. Slow down failures (the admin one waits 300 ms) and use
+   `session.closeAfterReply()` to hang up after too many wrong tries.
 6. **Tell other users** with the `EventHub`: `hub.publish(accountId, new ServerEvent(Type.MESSAGE, conversationId))`.
    After locking or deleting an account, call `hub.kick(accountId, new ServerEvent(Type.ACCOUNT_LOCKED, accountId))`
    so its open sessions are closed.

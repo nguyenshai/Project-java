@@ -1,0 +1,81 @@
+package chatapp.server.service;
+
+import chatapp.common.ServiceException;
+import chatapp.common.ServiceException.Code;
+import chatapp.common.dto.admin.AdminProfile;
+import chatapp.common.service.AdminService;
+import chatapp.server.dao.AccountDao;
+import chatapp.server.dao.Db;
+import chatapp.server.model.Account;
+import chatapp.server.network.Role;
+import chatapp.server.network.Session;
+
+/** The administrator's service for one connection. */
+public final class AdminServiceImpl implements AdminService {
+
+    static final String WRONG = "Wrong username or password.";
+    static final String LOCKED = "This account is locked.";
+    static final String TOO_MANY = "Too many wrong tries. Close the app and try again.";
+    static final int MAX_FAILURES = 5;
+    private static final long FAILURE_DELAY_MS = 300;
+
+    /** Checked when the name is unknown, so "no such user" takes as long as "wrong password". */
+    private static final class Dummy {
+        static final String HASH = PasswordHasher.hash("not a real password");
+    }
+
+    private final Session session;
+    private final Db db;
+    private final AccountDao accounts;
+    private final long failureDelayMs;
+    private int failures;
+
+    public AdminServiceImpl(Session session, Db db, AccountDao accounts) {
+        this(session, db, accounts, FAILURE_DELAY_MS);
+    }
+
+    AdminServiceImpl(Session session, Db db, AccountDao accounts, long failureDelayMs) {
+        this.session = session;
+        this.db = db;
+        this.accounts = accounts;
+        this.failureDelayMs = failureDelayMs;
+    }
+
+    @Override
+    public AdminProfile signIn(String username, String password) {
+        if (failures >= MAX_FAILURES) {
+            session.closeAfterReply();
+            throw new ServiceException(TOO_MANY);
+        }
+        Account account = username == null || username.isBlank() ? null
+                : db.read(c -> accounts.findByUsername(c, username.strip())).orElse(null);
+        boolean passwordOk = PasswordHasher.matches(password, account == null ? Dummy.HASH : account.passwordHash());
+        if (account == null || !passwordOk || account.role() != Role.ADMIN) {
+            throw failed();
+        }
+        if (account.status() != Account.Status.ACTIVE) {
+            throw new ServiceException(Code.ACCOUNT_LOCKED, LOCKED); // only after the right password
+        }
+        failures = 0;
+        session.signIn(account.id(), Role.ADMIN);
+        return new AdminProfile(account.id(), account.username(), account.fullName());
+    }
+
+    @Override
+    public void signOut() {
+        session.signOut();
+    }
+
+    private ServiceException failed() {
+        failures++;
+        if (failures >= MAX_FAILURES) {
+            session.closeAfterReply();
+        }
+        try {
+            Thread.sleep(failureDelayMs);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return new ServiceException(WRONG);
+    }
+}

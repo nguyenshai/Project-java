@@ -12,8 +12,9 @@ public interface AdminService {
 
     /**
      * Signs in an administrator. Wrong password, unknown name and a non-administrator account all fail with the
-     * same message, so the answer does not reveal which accounts exist. A locked or deleted administrator who
-     * gave the right password gets {@code ACCOUNT_LOCKED}. After five wrong tries the server closes the connection.
+     * same message (a deleted account counts as unknown), so the answer does not reveal which accounts exist. A
+     * locked administrator who gave the right password gets {@code ACCOUNT_LOCKED}. After five wrong tries on one
+     * connection the server closes it.
      *
      * @throws ServiceException {@code RULE} (wrong sign-in or too many tries) or {@code ACCOUNT_LOCKED}
      */
