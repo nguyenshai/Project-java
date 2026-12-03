@@ -4,6 +4,12 @@ import chatapp.admin.ui.preview.PreviewData.User;
 import chatapp.common.ServiceException;
 import chatapp.common.dto.admin.AdminProfile;
 import chatapp.common.dto.admin.FriendRow;
+import chatapp.common.dto.admin.GroupDetail;
+import chatapp.common.dto.admin.GroupEventRow;
+import chatapp.common.dto.admin.GroupMemberRow;
+import chatapp.common.dto.admin.GroupRow;
+import chatapp.common.dto.admin.Person;
+import chatapp.common.enums.GroupEventKind;
 import chatapp.common.dto.admin.LoginEvent;
 import chatapp.common.dto.admin.NewAccountRow;
 import chatapp.common.dto.admin.SignInRow;
@@ -182,6 +188,71 @@ public final class PreviewAdminService implements AdminService {
 
     private static boolean matches(User u, String q) {
         return u.name().toLowerCase(Locale.ROOT).contains(q) || u.username().toLowerCase(Locale.ROOT).contains(q);
+    }
+
+    // ---- Chat Groups: the preview events only hold their sentence, so the people are found again by name ----
+
+    private Person person(String key) {
+        User u = data.user(key);
+        return u == null ? new Person(idOf(key), null, null, true) : new Person(idOf(key), u.username(), u.name(), false);
+    }
+
+    /** The user whose full name the text starts with at the given position (the longest such name). */
+    private Person personAt(String text, int from) {
+        return data.users.stream().filter(u -> text.startsWith(u.name(), from))
+            .max(Comparator.comparingInt(u -> u.name().length())).map(u -> person(u.id())).orElse(null);
+    }
+
+    private GroupEventRow row(PreviewData.Event e) {
+        String d = e.detail();
+        Person first = personAt(d, 0);
+        return switch (e.type()) {
+            case "Message" -> new GroupEventRow(e.at(), GroupEventKind.MESSAGE, first, null, null, null,
+                first != null && d.startsWith(": ", first.fullName().length()) ? d.substring(first.fullName().length() + 2) : null);
+            case "Member joined" -> new GroupEventRow(e.at(), GroupEventKind.MEMBER_ADDED, first, first, null, null, null);
+            case "Member left" -> new GroupEventRow(e.at(), GroupEventKind.MEMBER_LEFT, first, first, null, null, null);
+            case "Member removed" -> new GroupEventRow(e.at(), GroupEventKind.MEMBER_REMOVED, first,
+                personAt(d, d.indexOf(" removed ") + " removed ".length()), null, null, null);
+            case "Group renamed" -> {
+                String[] names = d.substring(d.indexOf(" renamed ") + " renamed ".length(), d.length() - 1).split(" to ", 2);
+                yield new GroupEventRow(e.at(), GroupEventKind.RENAMED, first, null, names[0], names[1], null);
+            }
+            default -> new GroupEventRow(e.at(), GroupEventKind.ROLE_CHANGED, first, null, "MEMBER", "ADMIN", null);
+        };
+    }
+
+    private PreviewData.Group findGroup(long id) {
+        return data.groups.stream().filter(g -> g.id() == id).findFirst()
+            .orElseThrow(() -> new ServiceException("This group does not exist any more."));
+    }
+
+    @Override public List<GroupRow> listGroups(String query) {
+        String q = text(query);
+        return data.groups.stream().filter(g -> g.name().toLowerCase(Locale.ROOT).contains(q))
+            .sorted(Comparator.comparing(PreviewData.Group::created).reversed())
+            .map(g -> new GroupRow(g.id(), g.name(), g.created(), (int) current(g).count(),
+                (int) current(g).filter(m -> m.role().equals("Group admin")).count())).toList();
+    }
+
+    private java.util.stream.Stream<PreviewData.Member> current(PreviewData.Group g) {
+        return g.members().stream().filter(m -> data.user(m.userId()) != null);
+    }
+
+    @Override public GroupDetail getGroup(long id) {
+        PreviewData.Group g = findGroup(id);
+        return new GroupDetail(g.id(), g.name(), g.created(), person(g.creatorId()), false);
+    }
+
+    @Override public List<GroupMemberRow> groupMembers(long id) {
+        return current(findGroup(id)).map(m -> new GroupMemberRow(person(m.userId()),
+            m.role().equals("Group admin") ? "ADMIN" : "MEMBER", m.joined())).toList();
+    }
+
+    @Override public List<GroupEventRow> groupActivity(long id, LocalDate from, LocalDate toExclusive) {
+        findGroup(id);
+        return data.events.stream().filter(e -> e.groupId() == id && !e.at().toLocalDate().isBefore(from)
+                && e.at().toLocalDate().isBefore(toExclusive))
+            .sorted(Comparator.comparing(PreviewData.Event::at).reversed()).map(this::row).toList();
     }
 
     @Override public List<FriendRow> friends(long id) {

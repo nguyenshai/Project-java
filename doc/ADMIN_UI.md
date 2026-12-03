@@ -29,7 +29,8 @@ chatapp.admin
     ├── login/AdminLogin     Admin-only sign-in page (separate from the User client's login)
     ├── accounts/Accounts    Users screen
     ├── history/History      Account History (Sign-ins, New Accounts), on AdminService
-    ├── moderation/Moderation  Chat Groups, Spam Reports (still on PreviewData)
+    ├── groups/Groups        Chat Groups (list, members, Activity, Monitoring), on AdminService
+    ├── moderation/Moderation  Spam Reports (still on PreviewData)
     ├── analytics/Analytics  Overview, Friend Counts, Activity
     ├── preview/PreviewData  in-memory data; PreviewAdminService exposes it as an AdminService for tests
     └── shared
@@ -79,7 +80,7 @@ Sorting is done by clicking a column header (`Ui.table` enables `setAutoCreateRo
 | 1e Login history | F13 | Users → Login History tab | `Accounts.history` |
 | 1f Friend list | F13 | Users → Friends & Groups tab | `Accounts.relationships` |
 | 2 Sign-ins in time order (time, username, full name) | F14 | Account History → Sign-ins | `History` (Sign-ins tab) |
-| 3 Chat groups: sort name/created, filter name, members, admins | F15 | Chat Groups → Members / Group admins tabs | `Moderation.groups`, `Moderation.group` |
+| 3 Chat groups: sort name/created, filter name, members, admins | F15 | Chat Groups → Members / Group admins tabs | `Groups` (list, members, group admins) |
 | 4 Spam reports: sort time/username, filter time/username, lock | F16 | Spam Reports → Reports, report detail | `Moderation.reports`, `Moderation.reportDetail` |
 | 5 New registrations in a period: sort, filter name | F17 | Account History → New Accounts | `History` (New Accounts tab) |
 | 6 Registrations per month chart | F18 | Analytics → Overview (Graph: Registrations) | `Analytics.overview` |
@@ -90,7 +91,7 @@ Sorting is done by clicking a column header (`Ui.table` enables `setAutoCreateRo
 ### Extras beyond the spec
 - Spam Reports → **By account** (report count, prior locks, lock history per account).
 - Sign-in metrics and charts on Account History, Login History and Activity; **Sign-ins** and **Messages sent** graphs on Overview.
-- Chat Groups → **Activity** and **Monitoring** tabs (backed by the `GroupEvent` table; see Database support).
+- Chat Groups → **Activity** and **Monitoring** tabs (backed by the `group_event` and `message` tables; encrypted messages show no text; the filter also lists Group created, Encryption on and Encryption off).
 
 ## Test contract
 

@@ -4,6 +4,10 @@ import chatapp.common.ServiceException;
 import chatapp.common.ServiceException.Code;
 import chatapp.common.dto.admin.AdminProfile;
 import chatapp.common.dto.admin.FriendRow;
+import chatapp.common.dto.admin.GroupDetail;
+import chatapp.common.dto.admin.GroupEventRow;
+import chatapp.common.dto.admin.GroupMemberRow;
+import chatapp.common.dto.admin.GroupRow;
 import chatapp.common.dto.admin.LoginEvent;
 import chatapp.common.dto.admin.NewAccountRow;
 import chatapp.common.dto.admin.SignInRow;
@@ -15,6 +19,7 @@ import chatapp.common.enums.AccountStatus;
 import chatapp.common.service.AdminService;
 import chatapp.server.dao.AccountDao;
 import chatapp.server.dao.Db;
+import chatapp.server.dao.GroupDao;
 import chatapp.server.dao.HistoryDao;
 import chatapp.server.model.Account;
 import chatapp.server.network.EventHub;
@@ -43,6 +48,7 @@ public final class AdminServiceImpl implements AdminService {
     private final AccountDao accounts;
     private final AdminUsers users;
     private final AdminHistory history;
+    private final AdminGroups groups;
     private final long failureDelayMs;
     private int failures;
 
@@ -56,6 +62,7 @@ public final class AdminServiceImpl implements AdminService {
         this.accounts = accounts;
         this.users = new AdminUsers(session, db, accounts, hub);
         this.history = new AdminHistory(db, new HistoryDao());
+        this.groups = new AdminGroups(db, new GroupDao());
         this.failureDelayMs = failureDelayMs;
     }
 
@@ -151,6 +158,28 @@ public final class AdminServiceImpl implements AdminService {
     @Override
     public List<NewAccountRow> newAccounts(String query, LocalDate from, LocalDate toExclusive) {
         return history.newAccounts(query, from, toExclusive);
+    }
+
+    // ---- Chat Groups (F15): read only, in AdminGroups ----
+
+    @Override
+    public List<GroupRow> listGroups(String query) {
+        return groups.list(query);
+    }
+
+    @Override
+    public GroupDetail getGroup(long id) {
+        return groups.get(id);
+    }
+
+    @Override
+    public List<GroupMemberRow> groupMembers(long id) {
+        return groups.members(id);
+    }
+
+    @Override
+    public List<GroupEventRow> groupActivity(long id, LocalDate from, LocalDate toExclusive) {
+        return groups.activity(id, from, toExclusive);
     }
 
     private ServiceException failed() {

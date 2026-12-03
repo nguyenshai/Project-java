@@ -4,6 +4,7 @@ import chatapp.admin.network.AdminClient;
 import chatapp.admin.network.AdminClient.Authenticator;
 import chatapp.admin.ui.accounts.Accounts;
 import chatapp.admin.ui.accounts.Prompts;
+import chatapp.admin.ui.groups.Groups;
 import chatapp.admin.ui.history.History;
 import chatapp.admin.ui.analytics.Analytics;
 import chatapp.admin.ui.login.AdminLogin;
@@ -229,6 +230,7 @@ public final class AdminFrame extends JFrame {
             current = switch (name) {
                 case "Users" -> new Accounts(service, period, background, Prompts.SWING);
                 case "Account History" -> new History(service, period, background, today);
+                case "Chat Groups" -> new Groups(service, period, background);
                 case "Analytics" -> new Analytics(data, period);
                 default -> new Moderation(data, period, name);
             };

@@ -3,6 +3,10 @@ package chatapp.common.service;
 import chatapp.common.ServiceException;
 import chatapp.common.dto.admin.AdminProfile;
 import chatapp.common.dto.admin.FriendRow;
+import chatapp.common.dto.admin.GroupDetail;
+import chatapp.common.dto.admin.GroupEventRow;
+import chatapp.common.dto.admin.GroupMemberRow;
+import chatapp.common.dto.admin.GroupRow;
 import chatapp.common.dto.admin.LoginEvent;
 import chatapp.common.dto.admin.NewAccountRow;
 import chatapp.common.dto.admin.SignInRow;
@@ -89,4 +93,22 @@ public interface AdminService {
 
     /** Users who registered with {@code from <= created < toExclusive}, newest first; same rules as {@link #signIns}. */
     List<NewAccountRow> newAccounts(String query, LocalDate from, LocalDate toExclusive);
+
+    // ---- Chat Groups (F15), read only. ----
+
+    /** Groups whose name contains {@code query} (null or blank for all), newest first. */
+    List<GroupRow> listGroups(String query);
+
+    /** @throws chatapp.common.ServiceException {@code RULE} when the group does not exist */
+    GroupDetail getGroup(long id);
+
+    /** Current members, by name; left members and deleted accounts are left out. */
+    List<GroupMemberRow> groupMembers(long id);
+
+    /**
+     * Messages and group events with {@code from <= time < toExclusive}, newest first. Encrypted messages have no text.
+     *
+     * @throws chatapp.common.ServiceException {@code RULE} for a bad period, an unknown group, or more than 20,000 rows
+     */
+    List<GroupEventRow> groupActivity(long id, LocalDate from, LocalDate toExclusive);
 }

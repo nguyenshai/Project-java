@@ -188,6 +188,11 @@ class AdminServiceTest extends DbTestBase {
                 assertThrows(ServiceException.class, () -> admin.signIns(null, year, year));
                 assertFalse(admin.friends(detail.id()).isEmpty());
                 assertFalse(admin.groupsOf(detail.id()).isEmpty());
+                var group = admin.listGroups("project").get(0);
+                assertEquals(6, group.members());
+                assertEquals("Project Team", admin.getGroup(group.id()).name());
+                assertEquals(6, admin.groupMembers(group.id()).size());
+                assertEquals(49, admin.groupActivity(group.id(), year, year.plusYears(1)).size());
                 admin.signOut();
                 assertEquals(Code.NOT_SIGNED_IN, assertThrows(ServiceException.class, admin::signOut).code());
             }
