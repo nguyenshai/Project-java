@@ -1,11 +1,12 @@
-# Admin UI (Version 1)
+# Admin UI
 
 Swing client for system administrators, module `src/admin-client`, root package `chatapp.admin`.
-V1 is a UI prototype: every screen is navigable and driven by in-memory preview data. There is no
-network or database access yet. Owner: Châu Vũ Trung (tasks T02, T06 in the report).
+Since V2 it works end to end: it signs in through the server and every screen calls `AdminService` over TCP,
+backed by PostgreSQL. Tests and screenshot previews use the in-memory `PreviewAdminService` instead.
+Owner: Châu Vũ Trung (V1 tasks T02, T06; V2 tasks T5–T10).
 
 Design source: Figma file `maCogjZs9eOOhfkxsOZoIU` ("ChatApp Admin"). Node links per screen are in
-`doc/report version 1/sections/03-02-01-admin-application.tex`.
+`docs/report version 1/sections/03-02-01-admin-application.tex`.
 
 ## Run and test
 
@@ -15,19 +16,23 @@ Design source: Figma file `maCogjZs9eOOhfkxsOZoIU` ("ChatApp Admin"). Node links
 java -cp "src/admin-client/target/classes;src/common/target/classes" chatapp.admin.AdminApp
 ```
 
-Or run `chatapp.admin.AdminApp` from the IDE. The app opens on the **Admin Sign in** page (class `AdminLogin`).
-In the preview any non-empty username and password signs in, e.g. `admin` / `admin`. **Sign Out** returns to the login page, and each sign-in
-starts a fresh workspace, so preview edits are discarded.
+Or run `chatapp.admin.AdminApp` from the IDE. Start the server first (`chatapp.server.ServerApp`, see
+`SERVER_GUIDE.md`); the app reads the server address from `chatapp.properties` (default `localhost:5555`).
+The app opens on the **Admin Sign in** page (class `AdminLogin`). Sign in as `admin` / `chatapp123` (sample data).
+The server checks the password hash, the ADMIN role and the account status; 5 wrong tries from one computer block
+sign-in for 15 minutes. **Sign Out** returns to the login page. If the server ends the connection, the app returns to
+the login page with "The connection to the server was lost. Sign in again."
 
 ## Structure
 
 ```text
 chatapp.admin
 ├── AdminApp                 main(): shows AdminFrame
+├── network/AdminClient      one RpcClient connection: signIn, service() proxy, signOut, onConnectionLost
 └── ui
     ├── AdminFrame           CardLayout: Login ↔ Workspace (sidebar + CardLayout of screens)
     ├── login/AdminLogin     Admin-only sign-in page (separate from the User client's login)
-    ├── accounts/Accounts    Users screen
+    ├── accounts/Accounts    Users screen (F13, on AdminService); dialogs behind Prompts
     ├── history/History      Account History (Sign-ins, New Accounts), on AdminService
     ├── groups/Groups        Chat Groups (list, members, Activity, Monitoring), on AdminService
     ├── moderation/Moderation  Spam Reports (F16, on AdminService: listReports, getReport, lockFromReport, lockHistory)
@@ -35,13 +40,16 @@ chatapp.admin
     ├── preview/PreviewData  in-memory data; PreviewAdminService exposes it as an AdminService for tests
     └── shared
         ├── Screen           base class: page(title) builds a page, display(page) swaps the scrollable body
+        ├── Background       runs service calls off the Swing thread (swing()); INLINE for tests
         ├── Ui               colors, fonts, widget factories (button, field, search, table, rows, onRow, tabs, choice, card, icon)
         ├── PeriodPicker     the single shared reporting year ("Period: 2026" button + popup)
         └── BarChart         12-month bar chart; BarChart.forDates(year, dates)
 ```
 
-- `AdminFrame.createContent()` returns the signed-in workspace (tests use it directly).
-  `AdminFrame.createLogin(onSignIn)` returns the login page.
+- `AdminFrame.createContent()` returns the signed-in workspace on `PreviewAdminService` (tests use it directly);
+  `createContent(onSignOut, name, service, background)` builds it on any `AdminService`.
+  `AdminFrame.createLogin(authenticator, onSignedIn)` returns the login page.
+- Each screen keeps a request ticket: a reply that arrives after a newer request (or after leaving the page) is dropped.
 - All screens share one `PeriodPicker` and one `AdminService` (the real server, or `PreviewAdminService` over `PreviewData` in tests and previews), so a lock or a year change is visible everywhere.
 - Icons: `src/main/resources/images/admin/<name>.png`, with `-active` variants for the selected sidebar item.
 - The signed-in administrator is shown as **"Admin"** (`PreviewData.ADMIN_NAME`). It is also used as the actor in lock history.
@@ -61,8 +69,9 @@ chatapp.admin
 - `lock(id, locked)` updates the user and appends a `LockAction` only when the state changes.
 - Deleting a user removes the `User` only. Other records resolve the missing user to "Deleted account".
 
-**Integration seam (V2):** replace direct `PreviewData` access with an `AdminService` interface that has two
-implementations: the preview one and a TCP client in `chatapp.admin.network`. DTOs live in `common`.
+**Integration seam (done in V2):** screens use only the `AdminService` interface (`chatapp.common.service`), with
+two implementations: `PreviewAdminService` (tests, previews) and the server through `AdminClient.service()`.
+DTOs live in `chatapp.common.dto.admin`.
 
 ## Spec coverage
 
@@ -75,8 +84,8 @@ Sorting is done by clicking a column header (`Ui.table` enables `setAutoCreateRo
 | (sign-in, implied by server-side authorization) | — | Admin Sign in | `AdminLogin` |
 | 1 Manage users: list, filter name/username/status, sort name/created | F13 | Users | `Accounts.directory` |
 | 1b Add / edit / delete | F13 | Users → Add user, Edit user, Delete account | `Accounts.form`, `Accounts.profile` |
-| 1c Lock / unlock | F13 | Users → profile | `Accounts.profile` → `PreviewData.lock` |
-| 1d Update password | F13 | Users → Update password | `Accounts.password` (validates only) |
+| 1c Lock / unlock | F13 | Users → profile | `Accounts.profile` → `AdminService.lockUser` / `unlockUser` |
+| 1d Update password | F13 | Users → Update password | `Accounts.password` → `AdminService.setPassword` |
 | 1e Login history | F13 | Users → Login History tab | `Accounts.history` |
 | 1f Friend list | F13 | Users → Friends & Groups tab | `Accounts.relationships` |
 | 2 Sign-ins in time order (time, username, full name) | F14 | Account History → Sign-ins | `History` (Sign-ins tab) |
@@ -95,13 +104,15 @@ Sorting is done by clicking a column header (`Ui.table` enables `setAutoCreateRo
 
 ## Test contract
 
-`AdminUiTest` (7 tests) finds buttons by their **text** and checks **JTable column names**. Renaming a
+`AdminUiTest` (11 tests) and the per-screen tests (`AccountsTest`, `HistoryTest`, `GroupsTest`, `ModerationTest`,
+`AnalyticsTest`) find buttons by their **text** and check **JTable column names**; `AdminClientTest` covers the
+connection. Renaming a
 sidebar item, tab, button or column header breaks the tests. Update the tests and the report
 together with the UI.
 
 ## Screenshots
 
-`doc/report version 1/images/admin-swing-*.png`: `login`, `users`, `account-history`, `period-picker`,
+`docs/report version 1/images/admin-swing-*.png`: `login`, `users`, `account-history`, `period-picker`,
 `new-accounts`, `groups`, `spam-reports`, `overview`, `active-users`, `friend-counts`, `activity`.
 They are rendered at 1280×800 from `AdminFrame.createContent()`. Re-capture them whenever visible UI changes.
 
@@ -112,7 +123,7 @@ They are rendered at 1280×800 from `AdminFrame.createContent()`. Re-capture the
   `PreviewData.Event` is its preview stand-in.
 - **Lock history** is kept. The ERD has `AccountLockLog(userId, adminId, action, reason?, spamReportId?, createdAt)`;
   `PreviewData.LockAction` is its preview stand-in.
-- Admin password update only validates the form in V1.
+- Admin password update stores a new PBKDF2 hash on the server (V2).
 
 ## Known issues (minor)
 
@@ -120,5 +131,5 @@ They are rendered at 1280×800 from `AdminFrame.createContent()`. Re-capture the
   different from text columns.
 - Analytics counts only User accounts. The overview includes deleted accounts (registrations, sign-ins, active users, messages); Friend Counts and Activity list existing accounts only. "People chatted with" counts the people a user sent a private message to, "Groups chatted in" the groups they sent a message in, both in the chosen year. Friend counts show today's friendships. The `= < >` filters run in the client.
 - Spam report search matches the **reported** account's username or full name only, not the reporter. A deleted reported account is shown as "Deleted account" with status Deleted and cannot be locked. An encrypted message shows the reporter's copy sent with the report, or a note that there is none.
-- The admin login accepts any non-empty credentials (preview). V2 must check the password hash and
-  `systemRole = ADMIN` on the server, and reject `LOCKED` accounts.
+- Wrong sign-ins are limited per IP address (5 tries / 15 minutes, in server memory). When all apps run on one
+  machine, wrong tries in any app count together; restart the server to clear the count.

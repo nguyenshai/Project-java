@@ -1,5 +1,8 @@
 # UI Implementation Plan (Version 1)
 
+> **History.** Version 1 is submitted (`d51b2de`); this page records how it was planned. The V2 plan is in
+> `.claude/tasks_trung.md` and `.claude/tasks_hai.md`; the current state is in `README.md`.
+
 This plan follows the task list in the V1 report (`02-task-assignment.tex`, tasks **T01–T09**)
 and the feature codes **F01–F21**. Rows are ordered by date. Completed rows show the commit or check date.
 Pending rows show **proposed** target dates. Adjust them to the real V1 deadline, which is not recorded in the repo.
@@ -20,7 +23,7 @@ Owners: **Châu Vũ Trung** = Admin subsystem (F13–F21) and report assembly.
 | 11/11/2026 | T06 | Trung | Admin report section, screen table, screenshots | F13–F21 | Done (`865bd92`, `4ec453b`) |
 | 16/11/2026 | T02 | Trung | Admin Login page; "Admin" identity; group ids; screenshots re-captured | F13, F15 | Done (`f16a7bc`) |
 | 16/11/2026 | T05 | Both | First cross-check of screens and report vs. spec (findings below) | F01–F21 | Done |
-| 16/11/2026 | T06 | Trung | Report: role table fixed, Admin Login added, yearly period stated; `doc/ADMIN_UI.md` | F13–F21 | Done (`f16a7bc`) |
+| 16/11/2026 | T06 | Trung | Report: role table fixed, Admin Login added, yearly period stated; `docs/ADMIN_UI.md` | F13–F21 | Done (`f16a7bc`) |
 | 16/11/2026 | T03 | Hải | User UI per [`USER_UI.md`](USER_UI.md): pre-login flow + Chat, Group, Friend, Account pages; `PreviewServer`; `UserUiTest` + `SearchResultsTest` (21 tests) | F01–F12 | Done (`830c8ab`) |
 | 16/11/2026 | T07 | Hải | User report section: navigation, screen table, 14 `user-swing-*.png` screenshots; results and contribution rows | F01–F12 | Done (`830c8ab`) |
 | 18/11/2026 | T02 | Trung | Admin and User sample data unified (Admin is the base: 14 accounts, locks, groups, messages, spam reports); Admin screenshots re-captured | F13–F21 | Done (`f16a7bc`) |

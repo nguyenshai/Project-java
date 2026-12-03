@@ -46,8 +46,8 @@ For each task: DAO + service on the server, then check the screen against the re
 - [ ] **G3:** test `release/user.jar`; cross-check F13–F21. Feature freeze 11/12.
 
 ### Part 4: Ship (12–15/12) → G4
-- [ ] **H11 Report, by 13/12.** In `doc/report version 2/` (Trung creates it): User design, User guide with pictures, new `user-swing-*.png` (1280×800), your task rows, highlights.
-- [ ] **H12 Finish.** Record your part of the demo video. Add your commit screenshots to `git/`. Update `doc/USER_UI.md`. Review the final zip with Trung.
+- [ ] **H11 Report, by 13/12.** In `docs/report version 2/` (Trung creates it): User design, User guide with pictures, new `user-swing-*.png` (1280×800), your task rows, highlights.
+- [ ] **H12 Finish.** Record your part of the demo video. Add your commit screenshots to `git/`. Update `docs/USER_UI.md`. Review the final zip with Trung.
 
 ## Context and rules
 

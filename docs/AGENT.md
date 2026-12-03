@@ -30,11 +30,13 @@ Both members share the DB design and the script. Each member must commit their o
 
 | Path | Content |
 | --- | --- |
-| `doc/ADMIN_UI.md` | Admin UI reference: structure, spec map, test contract, future items |
-| `doc/UI_PLAN.md` | V1 UI plan by report task (T01–T09), by date |
-| `doc/USER_UI.md` | User UI reference (as built): pre-login flow, Chat / Group / Friend / Account pages, feature → page map, rules, tests |
-| `doc/report version 1/main.tex` | Report (English LaTeX). Keep `config/ cover/ sections/ images/` beside it |
-| `doc/report version 1/images/ERD-chatapp-v1.drawio` | ERD source (16 entities) |
+| `docs/SERVER_GUIDE.md` | V2 server and network guide: DB setup, `chatapp.properties`, tests, `RpcClient`, adding a service, wire rules, sign-in limit |
+| `docs/ADMIN_UI.md` | Admin UI reference: structure, spec map, test contract, known issues |
+| `docs/UI_PLAN.md` | V1 UI plan by report task (T01–T09), by date (history; V2 tasks are in `.claude/tasks_*.md`) |
+| `chatapp.properties.example` | Template for the one runtime config file `chatapp.properties` (gitignored: server address, DB, mail, LLM) |
+| `docs/USER_UI.md` | User UI reference (as built): pre-login flow, Chat / Group / Friend / Account pages, feature → page map, rules, tests |
+| `docs/report version 1/main.tex` | Report (English LaTeX). Keep `config/ cover/ sections/ images/` beside it |
+| `docs/report version 1/images/ERD-chatapp-v1.drawio` | ERD source (16 entities) |
 | `script/` | `create_database.sql` (schema, follows the ERD), `sample_data.sql` (shared sample data, edited by hand), `README.md` (how to run, formats) |
 | `git/` | Commit screenshots for submission (not `.git/`) |
 | Figma `maCogjZs9eOOhfkxsOZoIU` | Admin design (`admin - …` pages) and User design (`user - …` pages, components in `user - Chat › 00 · Shared user components`) |
@@ -67,21 +69,23 @@ applies "khoảng thời gian" in the spec. Charts always show 12 months.
 - Authorization (ADMIN vs. USER, group-admin rights, block rules) is enforced on the **server**.
   Separate client apps are not a security boundary.
 - Admin and User have **separate login pages** in separate apps.
-- No secrets in `application.properties`. Use the gitignored `application-local.properties` or `.env`.
+- No secrets in `application.properties` or anywhere in git. Real passwords and keys go only in the gitignored
+  `chatapp.properties` (copied from `chatapp.properties.example`).
 - Identify entities by id, never by display name (group names are not unique).
 - Store passwords only as hashes.
 
 ## Conventions
 
-- **Language:** everything is in English: code, UI labels, repo docs (`README.md`, `doc/*.md`) and the
+- **Language:** everything is in English: code, UI labels, repo docs (`README.md`, `docs/*.md`) and the
   submitted report. The spec (`Final Project.pdf`) sets no report language. Member names keep their Vietnamese
   spelling. Section files and LaTeX labels use English names (e.g. `03-02-02-user-application.tex`, `tab:user-features`).
 - **Swing:** build on `shared/Ui` (colors, fonts, widgets) and `shared/Screen`. Do not style components ad hoc.
-- **Preview first:** V1 screens read from a preview model (`PreviewData` for admin, `chatapp.user.preview` for user).
-  Keep that model the single seam that V2 replaces with network calls.
+- **Service interfaces are the seam:** admin screens call `AdminService` only; in the app it is the server (through
+  `AdminClient`), in tests `PreviewAdminService` over `PreviewData`. The User client still reads
+  `chatapp.user.preview` and will move to a `UserService` the same way.
 - **One sample data set:** Admin `PreviewData` and User `SampleData` describe the same people, locks, friendships,
   groups, messages and spam reports. Change both together, then re-capture the affected screenshots.
 - **Tests find UI by text.** Renaming a button, tab or column header means updating tests, the report and screenshots together.
-- **When visible UI changes:** re-capture the screenshot at 1280×800 into `doc/report version 1/images/`
+- **When visible UI changes:** re-capture the screenshot at 1280×800 into `docs/report version 1/images/`
   (`admin-swing-*.png`, `user-swing-*.png`) and update the report's screen table.
 - Commit messages: imperative, and mention F-codes or T-codes where relevant. Do not commit or push unless asked.

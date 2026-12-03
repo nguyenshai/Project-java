@@ -39,6 +39,10 @@ One file, `chatapp.properties`, next to the jars (or any path given with `-Dchat
 `server.host` and `server.port`. The server also reads `db.*`. A missing file means defaults
 (`localhost:5555`, database `localhost:5433/chatapp`, user `postgres`). Never commit real passwords or keys.
 
+**Start the server** by running `chatapp.server.ServerApp` from the IDE with the repo root as working directory (so it
+finds `chatapp.properties`). There is no `spring-boot:run` or exec plugin yet; release jars come with T11.
+`application.properties` holds only Spring settings (`web-application-type=none`), never the port or passwords.
+
 ## 4. How a client talks to the server
 
 The server is plain Java sockets with Java object streams. There is no HTTP. A client sees only service interfaces
@@ -87,6 +91,11 @@ runs everything at once, and the in-memory `PreviewAdminService` instead of a se
 - **Allowed classes.** The server and the clients accept only classes in `chatapp.**` and `java.base` (strings,
   numbers, `java.util` collections, `java.time`). Anything else (`java.sql.*`, Swing, a library class) drops the
   connection. Put DTOs in `chatapp.common.dto`.
+- **Size limits per message.** One message may hold at most 4 MB and 100,000 objects; a bigger one drops the
+  connection. That is why long lists are capped (20,000 rows, "Too many results"). Open streams with `Wire.input` and
+  read with `Wire.read`, never `in.readObject()`: `Wire.read` starts the count again for each message. (Java's own
+  stream counters never reset, so a limit in the filter pattern alone added up over a connection and cut it after
+  about 4 MB of replies in total.)
 - **DTOs are immutable records that implement `Serializable`.** Do not send entities with behaviour.
 - **Ids are `long`.** Clients never use list positions or names as keys (a group is its `id`, not its name).
 - **No overloads.** Two methods with the same name in one service interface are refused when the server starts.
@@ -108,7 +117,7 @@ runs everything at once, and the in-memory `PreviewAdminService` instead of a se
 4. **Register it** once, in `ServerApp.registry()`:
 
    ```java
-   registry.register(UserService.class, Role.USER, session -> new UserServiceImpl(session, db, accountDao, hub));
+   registry.register(UserService.class, Role.USER, session -> new UserServiceImpl(session, db, accountDao, hub, guard));
    ```
 
    `UserService` uses `Role.USER`, `AdminService` uses `Role.ADMIN`. A method marked `@Anonymous` skips the
@@ -117,13 +126,40 @@ runs everything at once, and the in-memory `PreviewAdminService` instead of a se
    refuse a `LOCKED` or `DELETED` account, check that `account.role()` matches the service, then call
    `session.signIn(account.id(), role)`. Use one generic message for "unknown user" and "wrong password".
    `AdminServiceImpl` is the working example (`server/service`): the user app does the mirror image and refuses
-   `ADMIN` accounts with the same generic message. Slow down failures (the admin one waits 300 ms) and use
-   `session.closeAfterReply()` to hang up after too many wrong tries.
+   `ADMIN` accounts with the same generic message. Slow down failures (the admin one waits 300 ms) and count them
+   with the server's shared `SignInGuard` (see below): `guard.blocked(session.address())` before checking,
+   `guard.failed(...)` after a wrong try, `guard.succeeded(...)` after a right one, and
+   `session.closeAfterReply()` when the address gets blocked.
 6. **Tell other users** with the `EventHub`: `hub.publish(accountId, new ServerEvent(Type.MESSAGE, conversationId))`.
    After locking or deleting an account, call `hub.kick(accountId, new ServerEvent(Type.ACCOUNT_LOCKED, accountId))`
    so its open sessions are closed.
 7. **Test** it with a service test on the real database (`DbTestBase`), and one round trip through
    `RpcClient` if the method has a role rule.
+
+### Design decision: wrong sign-ins are limited per IP address
+
+A limit per connection did not stop guessing: the server hung up after five wrong tries, but the client simply
+opened a new connection on the next click, which started the count again. The limit is now kept per client IP
+address in one `SignInGuard` shared by the whole server (a Spring bean in `ServerApp`, passed to every service):
+
+- After **5** wrong tries from one address within **15 minutes**, that address is refused for **15 minutes**,
+  with the message "Too many wrong tries from this computer. Wait 15 minutes and try again." The connection is
+  closed after that reply. Other addresses are not affected.
+- A right password resets the address's count. Tries spread over more than 15 minutes do not add up.
+- `Session.address()` is the IP the `TcpServer` sees (`socket.getInetAddress()`); sessions made in tests use
+  `"local"`.
+- The counts live in memory: restarting the server clears them. Old entries are swept out once 10,000 addresses
+  are stored, so the map cannot grow without limit.
+
+Chosen over the alternatives: a count per **username** would let anyone lock a real admin out by typing their
+name five times; stopping the **client** from reconnecting is not a security boundary, because an attacker writes
+their own client. Trade-offs to keep in mind:
+
+- Everyone behind one address shares the count. In a demo where all apps run on one machine (`127.0.0.1`), five
+  wrong tries in any app block sign-in on that machine for 15 minutes. Restart the server to clear it.
+- One address can still try 5 passwords every 15 minutes, and an attacker with many addresses gets 5 per address.
+  This is a rate limit, not a lockout.
+- The User service must use the same guard, so the admin and user apps share one count per address.
 
 ### Known limit: a new password and the user's encryption key
 

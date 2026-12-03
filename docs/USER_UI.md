@@ -235,7 +235,7 @@ columns):
 characters such as "İ" that grow when lower-cased.
 
 ## Report and screenshots (T07): done
-- 15 screenshots at 1280×800, captured from the running `UserFrame`, in `doc/report version 1/images/user-swing-*.png`:
+- 15 screenshots at 1280×800, captured from the running `UserFrame`, in `docs/report version 1/images/user-swing-*.png`:
   `login`, `register`, `forgot-password`, `chat`, `chat-select`, `chat-search`, `chat-llm`, `chat-locked`, `group`,
   `group-detail`, `group-create`, `friend`, `friend-requests`, `find-people`, `account`.
 - `03-02-02-user-application.tex`: navigation paragraph, screen table (`tab:user-screen-map`, Figma links per page)
