@@ -1,0 +1,90 @@
+\section{Highlights and work beyond the requirements}
+\label{sec:highlights}
+
+The assignment asks the team to name the functions and techniques it considers
+good, notable, or extra~\cite{ref:assignment}. Each point below says what was done
+and why it matters. The details are in Section~\ref{sec:system-design}.
+
+\subsection{Techniques}
+
+\begin{enumerate}
+  \item \textbf{A small remote-call layer on plain TCP sockets.}
+    A client never writes socket code. It asks \texttt{RpcClient} for a service
+    interface (for example \texttt{AdminService}) and calls its methods as if they
+    were local. Each call travels as one \texttt{Call} object and comes back as one
+    \texttt{Reply}. Calls from several threads share one connection and are matched
+    by an id. Errors arrive as one \texttt{ServiceException} with a code
+    (Table~\ref{tab:error-codes}), so every screen shows them the same way.
+    \emph{Why:} the assignment requires sockets without a web server; this keeps
+    the sockets in one tested class instead of in every screen.
+
+  \item \textbf{Server push.}
+    The same connection carries \texttt{ServerEvent}s from the server: a new
+    message, a friend request, a presence change, a locked account. An event only
+    says \emph{what} changed; the client asks again for the data, so there is one
+    way to load data and it is always checked by the server.
+
+  \item \textbf{Security checks live on the server.}
+    Every method needs a signed-in session of the right role unless it is marked
+    \texttt{@Anonymous} (sign-in, register, password reset). The Admin and User
+    applications are separate programs, but a modified client still cannot call
+    admin methods, because the server checks the role on every call.
+
+  \item \textbf{Safe reading of network data.}
+    Java object streams can run code while they read an object. Both ends use one
+    shared filter (\texttt{Wire}) that accepts only the project's own classes and
+    basic Java types, and limits each message to 4~MB, 100{,}000 objects and depth
+    20. A message that breaks a rule closes the connection. The limits are counted
+    per message: Java's own counters keep growing over a connection, which the team
+    found in review and fixed with a test.
+
+  \item \textbf{Passwords and sign-in.}
+    Passwords are stored as PBKDF2-SHA256 hashes with a random salt and 210{,}000
+    rounds~\cite{ref:rfc8018}. ``Unknown user'' and ``wrong password'' give the same
+    message, and wrong tries are slowed down. After 5 wrong tries in 15 minutes from
+    one IP address, that address is refused for 15 minutes (a design decision
+    explained in Section~\ref{subsubsec:server}).
+
+  \item \textbf{A lock takes effect at once.}
+    When an administrator locks or deletes an account, the server records the
+    change in \texttt{account\_lock\_log} and closes that user's open connections in
+    the same step, so the user is signed out at once instead of at the next sign-in.
+
+  \item \textbf{The interface never freezes.}
+    Every call to the server runs on a background thread (\texttt{Background} in the
+    Admin application). Each request carries a ticket; a late reply to an older
+    request (for example, after the administrator typed a new search) is dropped,
+    so the table never shows stale results.
+
+  \item \textbf{Clear limits instead of silent failures.}
+    Lists stop at 20{,}000 rows with the message ``Too many results''; the server
+    accepts at most 500 connections; a client that connects but does not finish the
+    stream handshake within 10 seconds is dropped.
+
+  \item \textbf{Tested on a real database.}
+    232 automated tests run on every build. The server tests run against a separate
+    PostgreSQL test database that is wiped and reloaded with the sample data, so the
+    SQL for every count and chart is checked against known numbers
+    (Section~\ref{sec:testing}).
+\end{enumerate}
+
+\subsection{Functions beyond the requirements}
+
+\begin{itemize}
+  \item \textbf{Admin -- lock history:} every lock and unlock is logged with the
+    administrator, the time and, when it comes from a spam report, the report. The
+    Spam Reports screen shows prior locks and a \textbf{By account} view.
+  \item \textbf{Admin -- group activity:} the Chat Groups screen shows what happened
+    in a group (created, renamed, members added, left or removed, role changes,
+    encryption on or off) from the \texttt{group\_event} table. The content of an
+    encrypted message is never shown; it reads ``sent an encrypted message''.
+  \item \textbf{Admin -- friends of friends:} for each account, the Friend Counts
+    screen lists the friends of friends and the mutual friend that links them.
+  \item \textbf{Admin -- extra charts:} sign-ins and messages per month, next to the
+    two charts the assignment asks for.
+  \item \textbf{Soft delete:} a deleted account keeps its messages and reports for
+    the history; it shows as ``Deleted account'' and can no longer sign in.
+  \item \textbf{User subsystem:} \placeholder{Nguyễn Sơn Hải: notable User
+    functions, e.g. the group encryption design (RSA-OAEP key shares, AES-GCM
+    messages~\cite{ref:rfc8017,ref:nist-gcm}), delivery status, the LLM assistant.}
+\end{itemize}

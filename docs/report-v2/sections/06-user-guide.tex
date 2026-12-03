@@ -1,0 +1,196 @@
+\section{User guide}
+\label{sec:user-guide}
+
+\subsection{Installation}
+\label{subsec:installation}
+
+\paragraph{What is needed}
+\mbox{}\par
+Windows with Java 21 and PostgreSQL 17. The \texttt{release/} folder holds
+\texttt{server.jar}, \texttt{admin.jar}, \texttt{user.jar} and
+\texttt{chatapp.properties}.
+
+\paragraph{Steps}
+\mbox{}\par
+\begin{enumerate}
+  \item \textbf{Create the database.} In PostgreSQL, create a database named
+    \texttt{chatapp}, then run the two scripts in order:
+\begin{verbatim}
+psql -U postgres -d chatapp -f script/create_database.sql
+psql -U postgres -d chatapp -f script/sample_data.sql
+\end{verbatim}
+    The first script deletes and recreates every table. The second adds the sample
+    data: 25 accounts with activity from 1 October to 19 November 2026; every
+    sample password is \texttt{chatapp123}.
+  \item \textbf{Edit the configuration.} Open \texttt{release/chatapp.properties} and
+    set \texttt{db.url}, \texttt{db.user} and \texttt{db.password} for your
+    database. Set \texttt{mail.*} and \texttt{llm.*} to use the password reset email
+    and the chat assistant; without them, those two functions answer ``not
+    configured'' and everything else works. On another computer, the clients only
+    need \texttt{server.host} and \texttt{server.port}.
+  \item \textbf{Start the server} from the \texttt{release/} folder, so it finds
+    the configuration file:
+\begin{verbatim}
+java -jar server.jar
+\end{verbatim}
+    The log shows \texttt{Server listening on port 5555}.
+  \item \textbf{Start the applications} from the same folder:
+    \texttt{java -jar admin.jar} for administrators and \texttt{java -jar user.jar}
+    for users. Several user applications can run at once.
+\end{enumerate}
+
+\placeholder{Châu Vũ Trung: check these commands against the release build (T11)
+and add a screenshot of the running server.}
+
+\begin{center}
+\small
+\captionof{table}{Sample accounts}
+\label{tab:sample-accounts}
+\begin{tabularx}{\textwidth}{|L{3.2cm}|L{2.6cm}|Y|}
+  \hline
+  \textbf{Username} & \textbf{Password} & \textbf{Use}\\
+  \hline
+  \texttt{admin} & \texttt{chatapp123} & Administrator application\\
+  \hline
+  \texttt{mayachen} & \texttt{chatapp123} & User application (active account with friends, chats and groups)\\
+  \hline
+  \texttt{linhng}, \texttt{owentran}, \texttt{ryanh} & \texttt{chatapp123} & Locked accounts: sign-in shows the lock message\\
+  \hline
+\end{tabularx}
+\end{center}
+
+\subsection{Administrator application}
+\label{subsec:guide-admin}
+
+\paragraph{Sign in}
+\mbox{}\par
+Start \texttt{admin.jar} and sign in as \texttt{admin}. Only administrator accounts
+can sign in here; a user account gets ``Wrong username or password.'' After 5
+wrong tries the computer must wait 15 minutes.
+
+\noindent\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=.70\linewidth]{images/admin-swing-login.png}
+  \captionof{figure}{Admin Sign in.}
+  \label{fig:guide-admin-login}
+\end{minipage}
+
+\paragraph{Manage users (F13)}
+\mbox{}\par
+Open \textbf{Users}. Type in the search box to filter by name or username, choose a
+status, and click a column header to sort. Click a row to open the profile:
+\begin{itemize}
+  \item \textbf{Add user} / \textbf{Edit user}: fill in the form; a wrong field is
+    marked with the reason.
+  \item \textbf{Update password}: at least 8 characters, typed twice.
+  \item \textbf{Lock account}: the user is signed out at once and cannot sign in
+    until \textbf{Unlock account}.
+  \item \textbf{Delete account}: the account can no longer sign in; its old
+    messages stay and show ``Deleted account''.
+  \item \textbf{Login History} and \textbf{Friends \& Groups} tabs: the user's
+    sign-ins in the selected year, friends and groups.
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=.80\linewidth]{images/admin-swing-users.png}
+  \captionof{figure}{Users: the account list.}
+  \label{fig:guide-admin-users}
+\end{minipage}
+
+\paragraph{Choose the year}
+\mbox{}\par
+Click \textbf{Period} at the top of any screen with dates and pick a year. All
+screens use the same year until you change it.
+
+\noindent\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=.85\linewidth]{images/admin-swing-period-picker.png}
+  \captionof{figure}{The Period picker.}
+  \label{fig:guide-admin-period}
+\end{minipage}
+
+\paragraph{Sign-ins and new accounts (F14, F17)}
+\mbox{}\par
+Open \textbf{Account History}. \textbf{Sign-ins} lists every sign-in, newest first,
+with the username and full name. \textbf{New Accounts} lists the accounts created in
+the selected year, with a search box and a monthly chart.
+
+\noindent\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=.48\linewidth]{images/admin-swing-account-history.png}\hfill
+  \includegraphics[width=.48\linewidth]{images/admin-swing-new-accounts.png}
+  \captionof{figure}{Account History: sign-ins and new accounts.}
+  \label{fig:guide-admin-history}
+\end{minipage}
+
+\paragraph{Chat groups (F15)}
+\mbox{}\par
+Open \textbf{Chat Groups}, search by name, and click a group to see its members, its
+group admins and its activity.
+
+\paragraph{Spam reports (F16)}
+\mbox{}\par
+Open \textbf{Spam Reports}. Filter by the selected year and by username, and sort by
+time or username. Click a report to read it, then \textbf{Lock account} to lock the
+reported user; the lock is recorded with the report. \textbf{By account} groups the
+reports per user and shows earlier locks.
+
+\noindent\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=.48\linewidth]{images/admin-swing-groups.png}\hfill
+  \includegraphics[width=.48\linewidth]{images/admin-swing-spam-reports.png}
+  \captionof{figure}{Chat Groups and Spam Reports.}
+  \label{fig:guide-admin-moderation}
+\end{minipage}
+
+\paragraph{Analytics (F18--F21)}
+\mbox{}\par
+Open \textbf{Analytics}.
+\begin{itemize}
+  \item \textbf{Overview}: choose \textbf{Registrations} (F18) or \textbf{Active
+    users} (F21) to see the chart by month for the selected year.
+  \item \textbf{Friend Counts} (F19): direct friends and friends of friends. Choose
+    $=$, $<$ or $>$ and type a number to filter by direct friends.
+  \item \textbf{Activity} (F20): app opens, people and groups chatted with in the
+    selected year, with the same $=$, $<$, $>$ filter.
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=.48\linewidth]{images/admin-swing-overview.png}\hfill
+  \includegraphics[width=.48\linewidth]{images/admin-swing-active-users.png}
+  \captionof{figure}{Overview: registrations and active users per month.}
+  \label{fig:guide-admin-charts}
+\end{minipage}
+
+\noindent\begin{minipage}{\linewidth}
+  \centering
+  \includegraphics[width=.48\linewidth]{images/admin-swing-friend-counts.png}\hfill
+  \includegraphics[width=.48\linewidth]{images/admin-swing-activity.png}
+  \captionof{figure}{Friend Counts and Activity.}
+  \label{fig:guide-admin-friends-activity}
+\end{minipage}
+
+\paragraph{Sign out}
+\mbox{}\par
+Click \textbf{Sign Out} in the sidebar and confirm. If the server stops, the
+application returns to the sign-in page with a message.
+
+\clearpage
+\subsection{User application}
+\label{subsec:guide-user}
+
+\placeholder{Nguyễn Sơn Hải: write the steps for each function as in
+Section~\ref{subsec:guide-admin}, with new 1280$\times$800 screenshots
+(\texttt{images/user-swing-*.png}) taken from \texttt{user.jar} connected to the
+server. Suggested order:}
+
+\begin{enumerate}
+  \item Register, sign in, forgot password (F01, F02, F04) \placeholder{steps and screenshots}
+  \item Account: edit the profile, change the password (F03, F05) \placeholder{steps and screenshots}
+  \item Friends: list, requests, online friends, find people, unfriend, block (F06--F09) \placeholder{steps and screenshots}
+  \item Chat: send, offline delivery, history, delete, search, report spam, AI assistant (F10, F11) \placeholder{steps and screenshots}
+  \item Groups: create, rename, add, make admin, remove, group chat, encryption (F12) \placeholder{steps and screenshots}
+  \item What happens when the account is locked or the server stops \placeholder{steps and screenshots}
+\end{enumerate}

@@ -1,0 +1,45 @@
+% English text; T5 font encoding keeps the Vietnamese names (e.g. Nguyễn Sơn Hải) typeset correctly in pdfLaTeX.
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage[a4paper,left=2.5cm,right=2cm,top=2.5cm,bottom=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{pdflscape}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{array,tabularx,longtable}
+\usepackage[font=small,labelsep=period]{caption}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{needspace}
+
+\hypersetup{
+  unicode=true,
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue!60!black,
+  pdftitle={Chat System Version 2 Report},
+  pdfauthor={Nguyễn Sơn Hải and Châu Vũ Trung}
+}
+\urlstyle{same}
+\setstretch{1.25}
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.3}
+\setlist[enumerate]{leftmargin=0.8cm,itemsep=6pt,topsep=5pt}
+\setlist[itemize]{leftmargin=0.7cm,itemsep=4pt,topsep=4pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Number figures and tables by section: Figure 3.1, Table 3.1.
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+
+% Marks content that is still missing (mostly the User subsystem, waiting for its owner).
+% Search the source for "\placeholder" before submitting: none may be left.
+\newcommand{\placeholder}[1]{\textcolor{red}{\textbf{[placeholder:} #1\textbf{]}}}

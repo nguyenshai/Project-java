@@ -43,7 +43,7 @@ Dates are proposed.
 - [ ] **G3:** cross-check every F01–F12 feature of Hai's; list bugs. Feature freeze 11/12.
 
 ### Part 4: Ship (12–15/12) → G4
-- [ ] **T12 Report V2.** Copy to `docs/report version 2/`. Update team, tasks, contributions (sum 100); add highlights, system design (protocol, layers, security, limits), DB design, Admin user guide with pictures, YouTube and GitHub links, AI declaration. Merge Hai's sections (due 13/12). State the year-period rule.
+- [ ] **T12 Report V2.** Draft is in `docs/report-v2/` (search `\placeholder` for what is left). Update team, tasks, contributions (sum 100); add highlights, system design (protocol, layers, security, limits), DB design, Admin user guide with pictures, YouTube and GitHub links, AI declaration. Merge Hai's sections (due 13/12). State the year-period rule.
 - [ ] **T13 Submit.** Record the demo video together. Fill the self-assessment. Add your commit screenshots to `git/`. Update `README.md`, `CLAUDE.md`, `docs/*.md`. Build the zip: `src/` (plus the Maven files needed to build), `release/`, `script/`, `git/`, report, self-assessment. Test it on a clean database. No real passwords or API keys inside.
 
 ## Context and rules

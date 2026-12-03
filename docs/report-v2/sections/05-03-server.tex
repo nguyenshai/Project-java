@@ -1,0 +1,77 @@
+\subsubsection{Server -- Spring Boot}
+\label{subsubsec:server}
+
+The server (\texttt{chatapp.server.ServerApp}) is a Spring Boot application that
+runs without a web server (\texttt{web-application-type=none}). Spring builds the
+server's parts and connects them (dependency injection); the
+\texttt{TcpServer} accepts the connections with Java's \texttt{ServerSocket}.
+
+\begin{center}
+\small
+\captionof{table}{Layers of the server}
+\label{tab:server-layers}
+\begin{tabularx}{\textwidth}{|L{2.4cm}|Y|}
+  \hline
+  \textbf{Package} & \textbf{Holds}\\
+  \hline
+  \texttt{network} & \texttt{TcpServer} (one virtual thread per connection),
+    \texttt{Session} (who is signed in on a connection), \texttt{Dispatcher}
+    (finds the method, checks sign-in and role), \texttt{ServiceRegistry},
+    \texttt{EventHub} (who is online; sends events; closes the sessions of a locked
+    account). No business rules.\\
+  \hline
+  \texttt{service} & One service object per connection, holding the rules and
+    opening the transactions: \texttt{AdminServiceImpl} with its parts
+    (\texttt{AdminUsers}, \texttt{AdminHistory}, \texttt{AdminGroups},
+    \texttt{AdminReports}, \texttt{AdminAnalytics});
+    \placeholder{User service classes}; \texttt{PasswordHasher},
+    \texttt{SignInGuard}.\\
+  \hline
+  \texttt{dao} & \texttt{Db} (connection and transactions) and one DAO per area
+    with plain JDBC and \texttt{PreparedStatement}s only.\\
+  \hline
+  \texttt{model} & Server-only records such as \texttt{Account} (with the password
+    hash). They are never sent to a client.\\
+  \hline
+  \texttt{config} & \texttt{ServerConfig}: reads \texttt{chatapp.properties}.\\
+  \hline
+\end{tabularx}
+\end{center}
+
+\paragraph{How a change is made}
+\mbox{}\par
+A service opens one transaction with \texttt{db.tx(...)}, calls the DAOs, and
+commits; any error rolls everything back. For example, locking an account changes
+\texttt{user\_account.status} and writes \texttt{account\_lock\_log} in one
+transaction; after the commit, \texttt{EventHub.kick} sends
+\texttt{ACCOUNT\_LOCKED} and closes the user's sessions. Errors the user can fix
+are thrown as \texttt{ServiceException(RULE)} with a field message; any other
+error becomes a generic \texttt{SERVER} reply and the detail goes to the server log.
+The log never contains passwords, hashes or message text.
+
+\paragraph{Design decision: wrong sign-ins are limited per IP address}
+\mbox{}\par
+A limit per connection did not stop guessing: the client could open a new
+connection and start counting again. One \texttt{SignInGuard}, shared by the whole
+server, now counts wrong tries per client IP address. After 5 wrong tries within
+15 minutes, that address is refused for 15 minutes and the connection is closed;
+a correct password resets the count. The alternatives were rejected: a count per
+username lets anyone lock a real administrator out by typing their name, and a
+check in the client is no protection because an attacker can write their own
+client. Trade-off: computers behind one address share the count, so in a demo on
+one machine, five wrong tries block sign-in there for 15 minutes (restarting the
+server clears it). The admin and user applications share the same guard.
+
+\paragraph{Time zone}
+\mbox{}\par
+Days and months in reports use \texttt{Asia/Ho\_Chi\_Minh}. On some Windows
+machines Java reports the old name \texttt{Asia/Saigon}, which PostgreSQL 17
+refuses; the server replaces it with the current name at start-up.
+
+\paragraph{Known limit: a new password and the encryption key}
+\mbox{}\par
+A user's private key for encrypted groups is protected by a key made from the
+user's password. When an administrator sets a new password, or after a reset by
+email, the old private key can no longer be opened.
+\placeholder{Nguyễn Sơn Hải: how the User application handles this (new key pair,
+new key shares from the group).}

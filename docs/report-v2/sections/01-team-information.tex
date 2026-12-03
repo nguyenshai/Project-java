@@ -1,0 +1,110 @@
+\section{Team information}
+
+\subsection{Members}
+\label{subsec:members}
+
+Team \textbf{RushDL - 13}, class \textbf{24KTPM2}, has two members:
+
+\begin{center}
+\captionof{table}{Team members}
+\label{tab:members}
+\begin{tabularx}{0.9\textwidth}{|C{1cm}|Y|C{3.3cm}|}
+  \hline
+  \textbf{No.} & \textbf{Full name} & \textbf{Student ID}\\
+  \hline
+  1 & Nguyễn Sơn Hải & 24127163\\
+  \hline
+  2 & Châu Vũ Trung & 24127256\\
+  \hline
+\end{tabularx}
+\end{center}
+
+\subsection{Project links}
+\label{subsec:links}
+
+\begin{center}
+\small
+\captionof{table}{Where to find the project}
+\label{tab:links}
+\begin{tabularx}{\textwidth}{|L{3.6cm}|Y|}
+  \hline
+  \textbf{Item} & \textbf{Link}\\
+  \hline
+  GitHub repository &
+  \url{https://github.com/nguyenshai/Project-java}
+  (source code, \texttt{script/}, the LaTeX source of this report)\\
+  \hline
+  YouTube demo &
+  \placeholder{link to the demo video of both subsystems}\\
+  \hline
+\end{tabularx}
+\end{center}
+
+\subsection{Goal of Version 2}
+
+Version 1 (20\%) delivered the interface of both subsystems and the database
+design. Version 2 (80\%) turns them into a working system~\cite{ref:assignment}:
+the administrator and user applications talk to one Spring Boot server over TCP
+sockets, and the server keeps all data in PostgreSQL. The submission holds the
+runnable source code, the \texttt{release/} folder (two client jars, the server
+jar and one configuration file), the database scripts, the commit screenshots
+and this report.
+
+\subsection{Member roles and responsibilities}
+\label{subsec:member-roles}
+
+The split by subsystem from Version 1 is kept. Châu Vũ Trung also owns the parts
+both subsystems share, because the User subsystem needs them first.
+
+\begin{center}
+\small
+\captionof{table}{Scope of each member in Version 2}
+\label{tab:member-roles}
+\begin{tabularx}{\textwidth}{|L{3cm}|L{3cm}|Y|}
+  \hline
+  \textbf{Member} & \textbf{Scope} & \textbf{Main responsibilities in V2}\\
+  \hline
+  Nguyễn Sơn Hải\newline 24127163 &
+  User subsystem &
+  \texttt{UserService} contract and its server side (account, friends, chat,
+  groups, password reset by email, LLM assistant, group encryption); connecting the
+  User application to the server; the User parts of this report.\\
+  \hline
+  Châu Vũ Trung\newline 24127256 &
+  Admin subsystem and shared base &
+  Network contract and \texttt{RpcClient}; the server base (TCP server,
+  sessions, role checks, events, database access); \texttt{AdminService} and the
+  Admin application; release build; assembling this report.\\
+  \hline
+\end{tabularx}
+\end{center}
+
+\subsection{Working rules}
+
+The rules from Version 1 still apply (follow the requirements, meet deadlines,
+report early, cross-check, record the actual contribution). Version 2 adds rules
+for working on one code base:
+
+\begin{enumerate}
+  \item \textbf{One branch per member:}
+    each member works on their own branch (\texttt{trung}, \texttt{hai}), merges
+    \texttt{main} in daily, and pushes to \texttt{main} only when the full build
+    and tests pass.
+  \item \textbf{Shared contract first:}
+    a change to the \texttt{common} module (service interfaces, data records,
+    network classes) is a small separate commit, pushed the same day, and the
+    other member is told.
+  \item \textbf{Checks before each commit:}
+    a Git hook builds and tests the project offline before a commit is accepted,
+    and refuses \texttt{git add -A}, so files are staged one by one and no secret
+    file is committed by accident.
+  \item \textbf{No secrets in Git:}
+    database, mail and LLM passwords live only in the ignored
+    \texttt{chatapp.properties}; the repository holds an example file.
+  \item \textbf{Daily update:}
+    done, next, blocked, and any contract change.
+\end{enumerate}
+
+\noindent\textbf{Acceptance rule:}
+a task is recorded as done only after both members have checked it and agreed to
+accept it.

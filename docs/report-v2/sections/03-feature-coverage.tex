@@ -1,0 +1,172 @@
+\section{Feature coverage}
+\label{sec:feature-coverage}
+
+This section lists every item of the assignment~\cite{ref:assignment} with its
+function code, the screen where it is found, and its status in this submission.
+\textbf{Done} means the function works end to end: the client calls the server,
+the server reads or writes PostgreSQL, and the result is shown. Sorting is done by
+clicking a column header in any table.
+
+\newcommand{\fcode}[1]{\hypertarget{#1}{\texttt{#1}}}
+\newcommand{\done}{\textbf{Done}}
+
+\subsection{Administrator subsystem}
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|C{1.1cm}|L{\dimexpr\textwidth-8.3cm-8\tabcolsep-5\arrayrulewidth\relax}|L{5.4cm}|C{1.8cm}|}
+  \caption{Coverage of the administrator functions}
+  \label{tab:coverage-admin}\\
+  \hline
+  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Status}\\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Status}\\
+  \hline
+  \endhead
+  \fcode{F13} & 1a. List users; filter by name, username, status; sort by name, creation date &
+    Users: search box, status filter, table & \done\\
+  \hline
+   & 1b. Add, update, delete & Users: \textbf{Add user}, \textbf{Edit user}, \textbf{Delete account} & \done\\
+  \hline
+   & 1c. Lock and unlock an account & Users: \textbf{Lock account} / \textbf{Unlock account}; the user's open sessions end at once & \done\\
+  \hline
+   & 1d. Update the password & Users: \textbf{Update password} & \done\\
+  \hline
+   & 1e. Sign-in history of one user & Users: profile, \textbf{Login History} tab & \done\\
+  \hline
+   & 1f. Friend list & Users: profile, \textbf{Friends \& Groups} tab & \done\\
+  \hline
+  \fcode{F14} & 2. Sign-ins in time order (time, username, full name) & Account History: \textbf{Sign-ins} & \done\\
+  \hline
+  \fcode{F15} & 3a--b. Chat groups; sort by name, creation time; filter by name & Chat Groups: search box, table & \done\\
+  \hline
+   & 3c--d. Members and admins of one group & Chat Groups: group detail & \done\\
+  \hline
+  \fcode{F16} & 4a--c. Spam reports; sort by time, username; filter by time, username & Spam Reports: \textbf{Reports}, year picker, search box & \done\\
+  \hline
+   & 4d. Lock the reported account & Spam Reports: report detail, \textbf{Lock account} & \done\\
+  \hline
+  \fcode{F17} & 5. New registrations in a period; sort by name, creation time; filter by name & Account History: \textbf{New Accounts} & \done\\
+  \hline
+  \fcode{F18} & 6. Chart of new registrations per month of a year & Analytics: \textbf{Overview}, \textbf{Registrations} & \done\\
+  \hline
+  \fcode{F19} & 7. Users with direct friends and friends of friends; sort; filter by name and by direct friends $=$, $<$, $>$ a number & Analytics: \textbf{Friend Counts} & \done\\
+  \hline
+  \fcode{F20} & 8. Active users in a period (app opens, people and groups chatted with); sort; filter by name and by activity $=$, $<$, $>$ a number & Analytics: \textbf{Activity} & \done\\
+  \hline
+  \fcode{F21} & 9. Chart of users who opened the app per month of a year & Analytics: \textbf{Overview}, \textbf{Active users} & \done\\
+  \hline
+\end{longtable}
+\endgroup
+
+\noindent\textbf{Time period.} The assignment says ``choose a period'' for
+F16, F17 and F20 and ``choose a year'' for the charts. The team uses one calendar
+year for all of them, chosen once with the shared \textbf{Period} picker, so the
+lists and the charts always agree.
+
+\subsection{User subsystem}
+
+\placeholder{Nguyễn Sơn Hải: fill in the Where and Status columns when H4--H10 are
+finished. Status is Done, Partial (say what is missing) or Not done.}
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|C{1.1cm}|L{\dimexpr\textwidth-8.3cm-8\tabcolsep-5\arrayrulewidth\relax}|L{5.4cm}|C{1.8cm}|}
+  \caption{Coverage of the user functions}
+  \label{tab:coverage-user}\\
+  \hline
+  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Status}\\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Status}\\
+  \hline
+  \endhead
+  \fcode{F01} & 1. Register an account & Register & \placeholder{}\\
+  \hline
+  \fcode{F02} & 5. Sign in & Sign in & \placeholder{}\\
+  \hline
+  \fcode{F03} & 2. Update account information & Account & \placeholder{}\\
+  \hline
+  \fcode{F04} & 3. Reset the password: random password sent by email & Forgot password & \placeholder{}\\
+  \hline
+  \fcode{F05} & 4. Change the password & Account & \placeholder{}\\
+  \hline
+  \fcode{F06} & 6a. Friend list with name filter and online/offline status & Friend & \placeholder{}\\
+  \hline
+   & 6b. Find by name and send a friend request & Friend & \placeholder{}\\
+  \hline
+   & 6c. Unfriend & Friend & \placeholder{}\\
+  \hline
+   & 6d. Block and unfriend; the blocked person cannot send a request again & Friend & \placeholder{}\\
+  \hline
+  \fcode{F07} & 7a--b. Friend requests with name filter; accept or decline & Friend: requests & \placeholder{}\\
+  \hline
+  \fcode{F08} & 8. Online friends with name filter; chat, create a group & Friend & \placeholder{}\\
+  \hline
+  \fcode{F09} & 9. Find people by username or name (people who blocked me are hidden); chat, create a group & Friend: find people & \placeholder{}\\
+  \hline
+  \fcode{F10} & 10. Report spam & Chat & \placeholder{}\\
+  \hline
+  \fcode{F11} & 11a. Real-time messages when the friend is online & Chat & \placeholder{}\\
+  \hline
+   & 11b. Messages kept for an offline friend & Chat & \placeholder{}\\
+  \hline
+   & 11c. Chat history & Chat & \placeholder{}\\
+  \hline
+   & 11d. Delete the whole history & Chat & \placeholder{}\\
+  \hline
+   & 11e. Delete one or several messages & Chat & \placeholder{}\\
+  \hline
+   & 11f. Search one conversation and jump to the result & Chat & \placeholder{}\\
+  \hline
+   & 11g. Search all conversations and jump to the result & Chat & \placeholder{}\\
+  \hline
+   & 11h. LLM rewrites or suggests a message & Chat & \placeholder{}\\
+  \hline
+  \fcode{F12} & 12a. Create a group with at least one other username & Group & \placeholder{}\\
+  \hline
+   & 12b. Rename a group & Group & \placeholder{}\\
+  \hline
+   & 12c. Add members & Group & \placeholder{}\\
+  \hline
+   & 12d. Make a member a group admin & Group & \placeholder{}\\
+  \hline
+   & 12e. Remove a member (group admins only) & Group & \placeholder{}\\
+  \hline
+   & 12f. Group chat & Group & \placeholder{}\\
+  \hline
+   & 12g. Group encryption & Group & \placeholder{}\\
+  \hline
+\end{longtable}
+\endgroup
+
+\subsection{Submission items}
+
+\begin{center}
+\small
+\captionof{table}{Required parts of the submission}
+\label{tab:submission-items}
+\begin{tabularx}{\textwidth}{|L{3.4cm}|Y|}
+  \hline
+  \textbf{Folder or file} & \textbf{Content}\\
+  \hline
+  \texttt{src/} & Source code of the server and both subsystems (Maven project).\\
+  \hline
+  \texttt{release/} & \texttt{admin.jar}, \texttt{user.jar}, \texttt{server.jar} and
+    \texttt{chatapp.properties}: edit only the configuration file to run the jars.\\
+  \hline
+  \texttt{script/} & \texttt{create\_database.sql} and \texttt{sample\_data.sql}.\\
+  \hline
+  \texttt{git/} & Commit screenshots of each member.\\
+  \hline
+  Report & This document.\\
+  \hline
+  Self-assessment & On the course template.\\
+  \hline
+\end{tabularx}
+\end{center}

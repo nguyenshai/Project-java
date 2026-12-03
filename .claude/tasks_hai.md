@@ -46,7 +46,7 @@ For each task: DAO + service on the server, then check the screen against the re
 - [ ] **G3:** test `release/user.jar`; cross-check F13–F21. Feature freeze 11/12.
 
 ### Part 4: Ship (12–15/12) → G4
-- [ ] **H11 Report, by 13/12.** In `docs/report version 2/` (Trung creates it): User design, User guide with pictures, new `user-swing-*.png` (1280×800), your task rows, highlights.
+- [ ] **H11 Report, by 13/12.** In `docs/report-v2/` (created): replace every `\placeholder{...}` in the User parts: `sections/03-feature-coverage.tex` (User table), `05-02-user-application.tex`, the User guide in `06-user-guide.tex`, new `images/user-swing-*.png` (1280×800, from the server-backed app), your task rows and share in `02-task-assignment.tex`, your highlights, tests and AI rows.
 - [ ] **H12 Finish.** Record your part of the demo video. Add your commit screenshots to `git/`. Update `docs/USER_UI.md`. Review the final zip with Trung.
 
 ## Context and rules
