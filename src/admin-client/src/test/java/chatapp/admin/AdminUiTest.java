@@ -139,11 +139,16 @@ class AdminUiTest {
             PreviewData data = new PreviewData();
             data.locks.add(new PreviewData.LockAction("ethanp", LocalDateTime.of(2025, 11, 1, 12, 0), true));
             var period = new PeriodPicker(2026);
-            var screen = new Moderation(data, period, "Spam Reports");
+            var screen = new Moderation(new chatapp.admin.ui.preview.PreviewAdminService(data), period,
+                chatapp.admin.ui.shared.Background.INLINE, new chatapp.admin.ui.accounts.Prompts() {
+                    public boolean confirm(Component parent, String title, String who, String body) { return false; }
+                    public String[] newPassword(Component parent, String title) { return null; }
+                    public void message(Component parent, String title, String text, boolean error) { }
+                });
             button(screen, "By account").doClick(0);
             JTable accounts = table(screen);
             assertEquals("@ethanp", accounts.getValueAt(0, 1));
-            assertEquals(1L, accounts.getValueAt(0, 4));
+            assertEquals(1, accounts.getValueAt(0, 4));
             openFirstRow(screen);
             JTable actions = components(screen).stream().filter(JTable.class::isInstance).map(JTable.class::cast)
                 .filter(t -> "Action".equals(t.getColumnName(1))).findFirst().orElseThrow();

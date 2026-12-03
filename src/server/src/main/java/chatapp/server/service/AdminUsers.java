@@ -107,12 +107,17 @@ final class AdminUsers {
     }
 
     UserDetail lock(long id) {
+        return lock(id, null);
+    }
+
+    /** {@code reportId} is the spam report the lock is made from, or null. */
+    UserDetail lock(long id, Long reportId) {
         UserDetail user = db.tx(c -> {
             find(c, id);
             if (!accounts.changeStatus(c, id, AccountStatus.ACTIVE, AccountStatus.LOCKED)) {
                 throw new ServiceException("This account is already locked.");
             }
-            lockLog.log(c, id, session.accountId(), "LOCK");
+            lockLog.log(c, id, session.accountId(), "LOCK", reportId);
             return find(c, id);
         });
         hub.kick(id, new ServerEvent(Type.ACCOUNT_LOCKED, id));
@@ -189,9 +194,9 @@ final class AdminUsers {
     /** Two requests can pass the duplicate check together; the unique index then decides. */
     private static ServiceException conflict(SQLException e) {
         if ("23505".equals(e.getSQLState())) {
-            String constraint = e instanceof org.postgresql.util.PSQLException p && p.getServerErrorMessage() != null
-                    ? p.getServerErrorMessage().getConstraint() : null;
-            return "user_account_email_uk".equals(constraint)
+            // The driver's text names the index in its first sentence; the offending value comes later and cannot
+            // contain this exact phrase, so a username such as "email_guy" is never taken for an email clash.
+            return String.valueOf(e.getMessage()).contains("unique constraint \"user_account_email_uk\"")
                     ? new ServiceException("email", "This email is already in use.")
                     : new ServiceException("username", "This username is already in use.");
         }

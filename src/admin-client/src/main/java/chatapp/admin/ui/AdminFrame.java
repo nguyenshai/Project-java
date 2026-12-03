@@ -232,7 +232,7 @@ public final class AdminFrame extends JFrame {
                 case "Account History" -> new History(service, period, background, today);
                 case "Chat Groups" -> new Groups(service, period, background);
                 case "Analytics" -> new Analytics(data, period);
-                default -> new Moderation(data, period, name);
+                default -> new Moderation(service, period, background, Prompts.SWING);
             };
             content.add(current, name);
             ((CardLayout) content.getLayout()).show(content, name);

@@ -30,7 +30,7 @@ chatapp.admin
     ├── accounts/Accounts    Users screen
     ├── history/History      Account History (Sign-ins, New Accounts), on AdminService
     ├── groups/Groups        Chat Groups (list, members, Activity, Monitoring), on AdminService
-    ├── moderation/Moderation  Spam Reports (still on PreviewData)
+    ├── moderation/Moderation  Spam Reports (F16, on AdminService: listReports, getReport, lockFromReport, lockHistory)
     ├── analytics/Analytics  Overview, Friend Counts, Activity
     ├── preview/PreviewData  in-memory data; PreviewAdminService exposes it as an AdminService for tests
     └── shared
@@ -81,7 +81,7 @@ Sorting is done by clicking a column header (`Ui.table` enables `setAutoCreateRo
 | 1f Friend list | F13 | Users → Friends & Groups tab | `Accounts.relationships` |
 | 2 Sign-ins in time order (time, username, full name) | F14 | Account History → Sign-ins | `History` (Sign-ins tab) |
 | 3 Chat groups: sort name/created, filter name, members, admins | F15 | Chat Groups → Members / Group admins tabs | `Groups` (list, members, group admins) |
-| 4 Spam reports: sort time/username, filter time/username, lock | F16 | Spam Reports → Reports, report detail | `Moderation.reports`, `Moderation.reportDetail` |
+| 4 Spam reports: sort time/username, filter time/username, lock | F16 | Spam Reports → Reports, report detail | `Moderation.reports`, `Moderation.showDetail` (lock: `AdminService.lockFromReport`) |
 | 5 New registrations in a period: sort, filter name | F17 | Account History → New Accounts | `History` (New Accounts tab) |
 | 6 Registrations per month chart | F18 | Analytics → Overview (Graph: Registrations) | `Analytics.overview` |
 | 7 Users with direct / friends-of-friends counts, filters `= < >` | F19 | Analytics → Friend Counts | `Analytics.friendCounts`, `friendDetail` |
@@ -118,6 +118,6 @@ They are rendered at 1280×800 from `AdminFrame.createContent()`. Re-capture the
 
 - Integer columns use JTable's default number renderer (right-aligned, no custom padding), so they look slightly
   different from text columns.
-- Spam report username search matches the **reported** user only, not the reporter.
+- Spam report search matches the **reported** account's username or full name only, not the reporter. A deleted reported account is shown as "Deleted account" with status Deleted and cannot be locked. An encrypted message shows the reporter's copy sent with the report, or a note that there is none.
 - The admin login accepts any non-empty credentials (preview). V2 must check the password hash and
   `systemRole = ADMIN` on the server, and reject `LOCKED` accounts.

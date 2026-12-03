@@ -193,6 +193,12 @@ class AdminServiceTest extends DbTestBase {
                 assertEquals("Project Team", admin.getGroup(group.id()).name());
                 assertEquals(6, admin.groupMembers(group.id()).size());
                 assertEquals(49, admin.groupActivity(group.id(), year, year.plusYears(1)).size());
+                var reports = admin.listReports(null, year, year.plusYears(1));
+                assertEquals(8, reports.size());
+                assertEquals(reports.get(0).id(), admin.getReport(reports.get(0).id()).id());
+                long linh = reports.stream().filter(r -> r.id() == 1003).findFirst().orElseThrow().reported().id();
+                assertEquals("LOCK", admin.lockHistory(linh, year, year.plusYears(1)).get(0).action());
+                assertThrows(ServiceException.class, () -> admin.getReport(999_999));
                 admin.signOut();
                 assertEquals(Code.NOT_SIGNED_IN, assertThrows(ServiceException.class, admin::signOut).code());
             }

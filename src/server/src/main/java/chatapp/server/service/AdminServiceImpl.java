@@ -9,7 +9,10 @@ import chatapp.common.dto.admin.GroupEventRow;
 import chatapp.common.dto.admin.GroupMemberRow;
 import chatapp.common.dto.admin.GroupRow;
 import chatapp.common.dto.admin.LoginEvent;
+import chatapp.common.dto.admin.LockEvent;
 import chatapp.common.dto.admin.NewAccountRow;
+import chatapp.common.dto.admin.ReportDetail;
+import chatapp.common.dto.admin.ReportRow;
 import chatapp.common.dto.admin.SignInRow;
 import chatapp.common.dto.admin.UserDetail;
 import chatapp.common.dto.admin.UserForm;
@@ -21,6 +24,7 @@ import chatapp.server.dao.AccountDao;
 import chatapp.server.dao.Db;
 import chatapp.server.dao.GroupDao;
 import chatapp.server.dao.HistoryDao;
+import chatapp.server.dao.ReportDao;
 import chatapp.server.model.Account;
 import chatapp.server.network.EventHub;
 import chatapp.server.network.Role;
@@ -49,6 +53,7 @@ public final class AdminServiceImpl implements AdminService {
     private final AdminUsers users;
     private final AdminHistory history;
     private final AdminGroups groups;
+    private final AdminReports reports;
     private final long failureDelayMs;
     private int failures;
 
@@ -63,6 +68,7 @@ public final class AdminServiceImpl implements AdminService {
         this.users = new AdminUsers(session, db, accounts, hub);
         this.history = new AdminHistory(db, new HistoryDao());
         this.groups = new AdminGroups(db, new GroupDao());
+        this.reports = new AdminReports(db, new ReportDao(), users);
         this.failureDelayMs = failureDelayMs;
     }
 
@@ -180,6 +186,28 @@ public final class AdminServiceImpl implements AdminService {
     @Override
     public List<GroupEventRow> groupActivity(long id, LocalDate from, LocalDate toExclusive) {
         return groups.activity(id, from, toExclusive);
+    }
+
+    // ---- Spam Reports (F16): in AdminReports ----
+
+    @Override
+    public List<ReportRow> listReports(String query, LocalDate from, LocalDate toExclusive) {
+        return reports.list(query, from, toExclusive);
+    }
+
+    @Override
+    public ReportDetail getReport(long id) {
+        return reports.get(id);
+    }
+
+    @Override
+    public ReportDetail lockFromReport(long id) {
+        return reports.lockFromReport(id);
+    }
+
+    @Override
+    public List<LockEvent> lockHistory(long userId, LocalDate from, LocalDate toExclusive) {
+        return reports.lockHistory(userId, from, toExclusive);
     }
 
     private ServiceException failed() {

@@ -126,7 +126,7 @@ public final class GroupDao {
     }
 
     /** Keeps the first {@link #MAX_TEXT} characters and marks a longer text with "…". */
-    private static String shorten(String text) {
+    static String shorten(String text) {
         if (text == null || text.length() <= MAX_TEXT) {
             return text;
         }
@@ -135,7 +135,7 @@ public final class GroupDao {
     }
 
     /** The person in the columns {@code <p>_id, <p>_user, <p>_name, <p>_del}, or null when there is none. */
-    private static Person person(ResultSet rs, String p) throws SQLException {
+    static Person person(ResultSet rs, String p) throws SQLException {
         long id = rs.getLong(p + "_id");
         if (rs.wasNull()) {
             return null;

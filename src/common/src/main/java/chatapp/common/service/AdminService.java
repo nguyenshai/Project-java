@@ -9,6 +9,9 @@ import chatapp.common.dto.admin.GroupMemberRow;
 import chatapp.common.dto.admin.GroupRow;
 import chatapp.common.dto.admin.LoginEvent;
 import chatapp.common.dto.admin.NewAccountRow;
+import chatapp.common.dto.admin.LockEvent;
+import chatapp.common.dto.admin.ReportDetail;
+import chatapp.common.dto.admin.ReportRow;
 import chatapp.common.dto.admin.SignInRow;
 import chatapp.common.dto.admin.UserDetail;
 import chatapp.common.dto.admin.UserForm;
@@ -111,4 +114,27 @@ public interface AdminService {
      * @throws chatapp.common.ServiceException {@code RULE} for a bad period, an unknown group, or more than 20,000 rows
      */
     List<GroupEventRow> groupActivity(long id, LocalDate from, LocalDate toExclusive);
+
+    // ---- Spam Reports (F16). ----
+
+    /**
+     * Reports made with {@code from <= time < toExclusive}, newest first. {@code query} matches the reported
+     * account's username or full name (null or blank for all); deleted accounts never match.
+     *
+     * @throws chatapp.common.ServiceException {@code RULE} for a bad period or more than 20,000 rows
+     */
+    List<ReportRow> listReports(String query, LocalDate from, LocalDate toExclusive);
+
+    /** @throws chatapp.common.ServiceException {@code RULE} when the report does not exist */
+    ReportDetail getReport(long id);
+
+    /**
+     * Locks the reported account and stores the report in the lock log. The account's open connections are closed.
+     *
+     * @throws chatapp.common.ServiceException {@code RULE} when the report is gone or the account is not active
+     */
+    ReportDetail lockFromReport(long id);
+
+    /** Lock and unlock actions on one account with {@code from <= time < toExclusive}, newest first. */
+    List<LockEvent> lockHistory(long userId, LocalDate from, LocalDate toExclusive);
 }

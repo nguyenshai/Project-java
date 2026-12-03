@@ -11,7 +11,10 @@ import chatapp.common.dto.admin.GroupRow;
 import chatapp.common.dto.admin.Person;
 import chatapp.common.enums.GroupEventKind;
 import chatapp.common.dto.admin.LoginEvent;
+import chatapp.common.dto.admin.LockEvent;
 import chatapp.common.dto.admin.NewAccountRow;
+import chatapp.common.dto.admin.ReportDetail;
+import chatapp.common.dto.admin.ReportRow;
 import chatapp.common.dto.admin.SignInRow;
 import chatapp.common.dto.admin.UserDetail;
 import chatapp.common.dto.admin.UserForm;
@@ -253,6 +256,56 @@ public final class PreviewAdminService implements AdminService {
         return data.events.stream().filter(e -> e.groupId() == id && !e.at().toLocalDate().isBefore(from)
                 && e.at().toLocalDate().isBefore(toExclusive))
             .sorted(Comparator.comparing(PreviewData.Event::at).reversed()).map(this::row).toList();
+    }
+
+    // ---- Spam Reports ----
+
+    private static boolean inPeriod(java.time.LocalDateTime at, LocalDate from, LocalDate toExclusive) {
+        return !at.toLocalDate().isBefore(from) && at.toLocalDate().isBefore(toExclusive);
+    }
+
+    private PreviewData.Report findReport(long id) {
+        return data.reports.stream().filter(r -> r.number() == id).findFirst()
+            .orElseThrow(() -> new ServiceException("This report does not exist any more."));
+    }
+
+    private AccountStatus reportedStatus(String key) {
+        User u = data.user(key);
+        return u == null ? null : status(u);
+    }
+
+    @Override public List<ReportRow> listReports(String query, LocalDate from, LocalDate toExclusive) {
+        String q = text(query);
+        return data.reports.stream().filter(r -> inPeriod(r.at(), from, toExclusive))
+            .filter(r -> q.isEmpty() || (data.user(r.reported()) != null && matches(data.user(r.reported()), q)))
+            .sorted(Comparator.comparing(PreviewData.Report::at).reversed())
+            .map(r -> new ReportRow(r.number(), r.at(), person(r.reported()), person(r.reporter()), r.reason(),
+                reportedStatus(r.reported()), (int) data.locks.stream().filter(e -> e.userId().equals(r.reported())
+                    && e.locked() && inPeriod(e.at(), from, toExclusive)).count())).toList();
+    }
+
+    private ReportDetail detail(PreviewData.Report r) {
+        return new ReportDetail(r.number(), r.at(), person(r.reported()), person(r.reporter()),
+            reportedStatus(r.reported()), r.reason(), r.message(), false);
+    }
+
+    @Override public ReportDetail getReport(long id) { return detail(findReport(id)); }
+
+    @Override public ReportDetail lockFromReport(long id) {
+        PreviewData.Report r = findReport(id);
+        User u = data.user(r.reported());
+        if (u == null) throw new ServiceException("This user does not exist any more.");
+        if (u.locked()) throw new ServiceException("This account is already locked.");
+        data.lock(u.id(), true);
+        return detail(r);
+    }
+
+    @Override public List<LockEvent> lockHistory(long userId, LocalDate from, LocalDate toExclusive) {
+        String key = names.get(userId);
+        Person admin = new Person(0, "admin", PreviewData.ADMIN_NAME, false);
+        return data.locks.stream().filter(e -> e.userId().equals(key) && inPeriod(e.at(), from, toExclusive))
+            .sorted(Comparator.comparing(PreviewData.LockAction::at).reversed())
+            .map(e -> new LockEvent(e.at(), e.locked() ? "LOCK" : "UNLOCK", admin)).toList();
     }
 
     @Override public List<FriendRow> friends(long id) {
