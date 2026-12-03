@@ -30,6 +30,8 @@ import java.util.regex.Pattern;
 /** The Users part of the administrator's service (F13): rules, transactions and who must be told. */
 final class AdminUsers {
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(AdminUsers.class);
+
     static final int MIN_PASSWORD = 8;
     private static final int MAX_PASSWORD = 128; // hashing is slow on purpose: do not let huge inputs in
     private static final Pattern USERNAME = Pattern.compile("[A-Za-z0-9._]{3,30}");
@@ -194,13 +196,26 @@ final class AdminUsers {
     /** Two requests can pass the duplicate check together; the unique index then decides. */
     private static ServiceException conflict(SQLException e) {
         if ("23505".equals(e.getSQLState())) {
-            // The driver's text names the index in its first sentence; the offending value comes later and cannot
-            // contain this exact phrase, so a username such as "email_guy" is never taken for an email clash.
-            return String.valueOf(e.getMessage()).contains("unique constraint \"user_account_email_uk\"")
+            return EMAIL_INDEX.equals(constraintOf(e))
                     ? new ServiceException("email", "This email is already in use.")
                     : new ServiceException("username", "This username is already in use.");
         }
+        LOG.error("Database error while saving a user", e); // Db.tx only logs what reaches it
         return new ServiceException(chatapp.common.ServiceException.Code.SERVER, Db.GENERIC);
+    }
+
+    private static final String EMAIL_INDEX = "user_account_email_uk";
+
+    /**
+     * The violated constraint's name. PostgreSQL sends it as its own field, which does not depend on the server's
+     * language ({@code lc_messages}); the message text is only a fallback, for a server that leaves the field out.
+     */
+    private static String constraintOf(SQLException e) {
+        if (e instanceof org.postgresql.util.PSQLException p && p.getServerErrorMessage() != null
+                && p.getServerErrorMessage().getConstraint() != null) {
+            return p.getServerErrorMessage().getConstraint();
+        }
+        return String.valueOf(e.getMessage()).contains("\"" + EMAIL_INDEX + "\"") ? EMAIL_INDEX : null;
     }
 
     private static UserForm clean(UserForm f) {

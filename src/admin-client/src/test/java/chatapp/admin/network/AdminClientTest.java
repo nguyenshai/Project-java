@@ -133,4 +133,17 @@ class AdminClientTest {
         assertEquals(0, times.get());
         client.signOut(); // signing out twice is harmless
     }
+
+    @Test
+    void signingInRightAfterSigningOutGetsItsOwnConnection() throws Exception {
+        AtomicInteger lost = new AtomicInteger();
+        client.onConnectionLost(lost::incrementAndGet);
+        client.signIn("admin", "ok");
+        client.signOut(); // the old connection is closed later, in the background
+        client.signIn("admin", "ok");
+        Thread.sleep(300);
+        assertEquals(2, open.size()); // a second connection was made instead of reusing the one being closed
+        assertEquals(0, lost.get());
+        client.service().listUsers(null, null); // still connected: this would fail with "Not connected" otherwise
+    }
 }

@@ -114,6 +114,28 @@ class AccountsTest {
     }
 
     @Test
+    void aLateDetailReplyDoesNotReplaceTheNewerOne() throws Exception {
+        List<Runnable> pending = new ArrayList<>(); // replies held back, so they can arrive out of order
+        Background held = new Background() {
+            @Override public <T> void run(java.util.function.Supplier<T> work, java.util.function.Consumer<T> ok,
+                    java.util.function.Consumer<ServiceException> failed) {
+                pending.add(() -> Background.INLINE.run(work, ok, failed));
+            }
+        };
+        onEdt(() -> {
+            Accounts users = new Accounts(preview, new PeriodPicker(2026), held, script);
+            pending.remove(0).run(); // the list
+            String first = (String) table(users).getValueAt(0, 0), second = (String) table(users).getValueAt(1, 0);
+            openRow(users, 0);
+            openRow(users, 1);
+            pending.remove(1).run(); // the second user's page arrives first
+            pending.remove(0).run(); // then the first one, late
+            assertTrue(hasLabel(users, second));
+            assertFalse(hasLabel(users, first));
+        });
+    }
+
+    @Test
     void aFailedListShowsTheServersMessage() throws Exception {
         AdminService down = failing("listUsers", new ServiceException(Code.CONNECTION, "Not connected to the server."));
         onEdt(() -> assertTrue(hasLabel(screen(down), "Not connected to the server.")));

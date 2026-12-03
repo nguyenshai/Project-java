@@ -256,6 +256,7 @@ class ModerationTest {
         answers = Map.of(
             "listReports", a -> List.of(row(3, "2026-11-09T10:00", BOB, ANN, AccountStatus.LOCKED, 1),
                 row(2, "2026-11-08T10:00", CAL, ANN, AccountStatus.ACTIVE, 0)),
+            "reportsAbout", a -> List.of(row(3, "2026-11-09T10:00", BOB, ANN, AccountStatus.LOCKED, 1)),
             "lockHistory", a -> List.of(new LockEvent(LocalDateTime.parse("2026-11-10T09:00"), "UNLOCK", ANN),
                 new LockEvent(LocalDateTime.parse("2026-11-09T11:00"), "LOCK", ANN)));
         SwingUtilities.invokeAndWait(() -> {
@@ -265,11 +266,41 @@ class ModerationTest {
             assertTrue(labels(screen).contains("Bob Ray"));
             var tables = all(screen).stream().filter(JTable.class::isInstance).map(JTable.class::cast).toList();
             assertEquals(1, tables.get(0).getRowCount()); // only Bob's report
+            // asked the server for Bob's reports only, so the row cap counts his reports, not everyone's
+            assertEquals(2L, asked.stream().filter(x -> x.method().equals("reportsAbout")).findFirst().orElseThrow().args()[0]);
             assertEquals(List.of("Account unlocked", "Account locked"), column(tables.get(1), 1));
             assertEquals(List.of("Ann Lee", "Ann Lee"), column(tables.get(1), 2));
             assertEquals(1L, asked.stream().filter(a -> a.method().equals("lockHistory")).count());
             assertEquals(2L, asked.stream().filter(a -> a.method().equals("lockHistory")).findFirst().orElseThrow()
                 .args()[0].equals(2L) ? 2L : 0L); // asked about Bob (id 2)
+        });
+    }
+
+    @Test
+    void lockingFromTheAccountPageShowsTheNewStatusAndTheNotice() throws Exception {
+        boolean[] locked = {false};
+        answers = Map.of(
+            "listReports", a -> List.of(row(7, "2026-11-09T10:00", BOB, ANN, AccountStatus.ACTIVE, 0)),
+            "reportsAbout", a -> List.of(row(7, "2026-11-09T10:00", BOB, ANN,
+                locked[0] ? AccountStatus.LOCKED : AccountStatus.ACTIVE, 0)),
+            "lockHistory", a -> List.of(),
+            "getReport", a -> detail(locked[0] ? AccountStatus.LOCKED : AccountStatus.ACTIVE, "buy now", false),
+            "lockFromReport", a -> {
+                locked[0] = true;
+                return detail(AccountStatus.LOCKED, "buy now", false);
+            });
+        SwingUtilities.invokeAndWait(() -> {
+            var screen = screen();
+            click(screen, "By account");
+            open(screen); // Bob's account page
+            assertTrue(labels(screen).contains("@bob  ·  Active"));
+            open(screen); // his report
+            click(screen, "Lock account");
+            assertTrue(hasButton(screen, "Reported accounts")); // back on the account page
+            assertTrue(labels(screen).contains("@bob  ·  Locked"));
+            assertTrue(labels(screen).contains("Account locked: @bob"));
+            click(screen, "Reported accounts");
+            assertFalse(labels(screen).contains("Account locked: @bob")); // shown once, where it belongs
         });
     }
 }

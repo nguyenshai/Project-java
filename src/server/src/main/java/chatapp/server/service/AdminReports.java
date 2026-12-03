@@ -41,6 +41,15 @@ final class AdminReports {
         return rows;
     }
 
+    List<ReportRow> about(long userId, LocalDate from, LocalDate toExclusive) {
+        checkPeriod(from, toExclusive);
+        List<ReportRow> rows = db.read(c -> reports.about(c, userId, from, toExclusive, maxRows + 1));
+        if (rows.size() > maxRows) {
+            throw new ServiceException(AdminHistory.TOO_MANY);
+        }
+        return rows;
+    }
+
     ReportDetail get(long id) {
         return db.read(c -> reports.find(c, id)).orElseThrow(() -> new ServiceException(NO_REPORT));
     }

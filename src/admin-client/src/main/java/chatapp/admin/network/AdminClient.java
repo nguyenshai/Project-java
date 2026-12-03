@@ -78,18 +78,28 @@ public final class AdminClient implements AutoCloseable {
                 });
     }
 
-    public synchronized void signOut() {
-        RpcClient current = rpc;
-        rpc = null; // so closing it below is not reported as a lost connection
+    /**
+     * Leaves at once and is safe on the Swing thread: the connection is let go here, and telling the server and
+     * closing that one connection happen on a background thread. A sign-in made right after therefore opens a new
+     * connection, and the late close cannot cut it off.
+     */
+    public void signOut() {
+        RpcClient current;
+        synchronized (this) {
+            current = rpc;
+            rpc = null; // so closing it below is not reported as a lost connection
+        }
         if (current == null) {
             return;
         }
-        try {
-            current.service(AdminService.class).signOut();
-        } catch (ServiceException ignored) {
-            // leaving anyway
-        }
-        closeQuietly(current);
+        Thread.ofVirtual().name("admin-sign-out").start(() -> {
+            try {
+                current.service(AdminService.class).signOut();
+            } catch (RuntimeException ignored) {
+                // leaving anyway
+            }
+            closeQuietly(current);
+        });
     }
 
     @Override

@@ -23,11 +23,23 @@ public final class Session implements AutoCloseable {
     private volatile long accountId;
     private volatile Role role;
     private volatile boolean closeAfterReply;
+    private final String address;
 
     public Session(ObjectOutputStream out, Closeable link, EventHub hub) {
+        this(out, link, hub, "local");
+    }
+
+    /** {@code address} is the client's IP address, used to count wrong sign-ins across connections. */
+    public Session(ObjectOutputStream out, Closeable link, EventHub hub, String address) {
         this.out = out;
         this.link = link;
         this.hub = hub;
+        this.address = address;
+    }
+
+    /** The client's IP address ("local" for sessions made in tests). */
+    public String address() {
+        return address;
     }
 
     public boolean isSignedIn() {

@@ -254,7 +254,14 @@ public final class Ui {
         int height = Math.max(88, Math.min(395, 38 + table.getRowHeight() * table.getRowCount()));
         scroll.setPreferredSize(new Dimension(table.getPreferredSize().width + 2, height));
         scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
+        // A JScrollPane is a "validate root": scroll.revalidate() only re-lays out the scroll pane itself,
+        // so the parent that uses the new preferred height stayed stale until some other action.
         scroll.revalidate();
+        Container parent = scroll.getParent();
+        if (parent != null) {
+            parent.revalidate();
+            parent.repaint();
+        }
     }
 
     public static JScrollPane scrollTable(JTable table) {

@@ -29,12 +29,24 @@ public final class ReportDao {
     /** At most {@code limit} rows, newest first. Ask for {@code cap + 1} to find out whether a list is too long. */
     public List<ReportRow> list(Connection c, String query, LocalDate from, LocalDate toExclusive, int limit)
             throws SQLException {
+        return list(c, query, null, from, toExclusive, limit);
+    }
+
+    /** The reports about one account (deleted or not), at most {@code limit} rows, newest first. */
+    public List<ReportRow> about(Connection c, long userId, LocalDate from, LocalDate toExclusive, int limit)
+            throws SQLException {
+        return list(c, null, userId, from, toExclusive, limit);
+    }
+
+    private List<ReportRow> list(Connection c, String query, Long userId, LocalDate from, LocalDate toExclusive,
+            int limit) throws SQLException {
         String like = Sql.contains(query);
         try (PreparedStatement ps = c.prepareStatement(
                 "SELECT " + PEOPLE + ", (SELECT count(*) FROM account_lock_log l WHERE l.user_id = r.reported_user_id "
                 + "AND l.action = 'LOCK' AND l.created_at >= ? AND l.created_at < ?) AS locks " + JOINS
                 + "WHERE r.created_at >= ? AND r.created_at < ? AND (ru.status <> 'DELETED' OR ?) "
                 + "AND (lower(ru.full_name) LIKE ? ESCAPE '\\' OR lower(ru.username) LIKE ? ESCAPE '\\') "
+                + (userId == null ? "" : "AND r.reported_user_id = ? ")
                 + "ORDER BY r.created_at DESC, r.id DESC LIMIT ?")) {
             var start = Times.startOf(from);
             var end = Times.startOf(toExclusive);
@@ -45,7 +57,11 @@ public final class ReportDao {
             ps.setBoolean(5, Sql.matchesAll(like));
             ps.setString(6, like);
             ps.setString(7, like);
-            ps.setInt(8, limit);
+            int next = 8;
+            if (userId != null) {
+                ps.setLong(next++, userId);
+            }
+            ps.setInt(next, limit);
             List<ReportRow> out = new ArrayList<>();
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

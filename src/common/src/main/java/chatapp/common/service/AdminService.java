@@ -129,6 +129,14 @@ public interface AdminService {
      */
     List<ReportRow> listReports(String query, LocalDate from, LocalDate toExclusive);
 
+    /**
+     * The reports about one account with {@code from <= time < toExclusive}, newest first. The 20,000-row cap
+     * counts only this account's reports.
+     *
+     * @throws chatapp.common.ServiceException {@code RULE} for a bad period or more than 20,000 rows
+     */
+    List<ReportRow> reportsAbout(long userId, LocalDate from, LocalDate toExclusive);
+
     /** @throws chatapp.common.ServiceException {@code RULE} when the report does not exist */
     ReportDetail getReport(long id);
 

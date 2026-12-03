@@ -288,6 +288,10 @@ public final class PreviewAdminService implements AdminService {
                     && e.locked() && inPeriod(e.at(), from, toExclusive)).count())).toList();
     }
 
+    @Override public List<ReportRow> reportsAbout(long userId, LocalDate from, LocalDate toExclusive) {
+        return listReports(null, from, toExclusive).stream().filter(r -> r.reported().id() == userId).toList();
+    }
+
     private ReportDetail detail(PreviewData.Report r) {
         return new ReportDetail(r.number(), r.at(), person(r.reported()), person(r.reporter()),
             reportedStatus(r.reported()), r.reason(), r.message(), false);

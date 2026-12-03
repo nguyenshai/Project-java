@@ -131,6 +131,18 @@ class AdminReportsTest extends DbTestBase {
     }
 
     @Test
+    void reportsAboutListsOneAccountsReportsIncludingADeletedOne() {
+        long ethan = sample().stream().filter(r -> "ethanp".equals(r.reported().username())).findFirst().orElseThrow()
+                .reported().id();
+        var rows = admin.reportsAbout(ethan, Y2026, Y2027);
+        assertEquals(sample().stream().filter(r -> r.reported().id() == ethan).map(ReportRow::id).toList(),
+                rows.stream().map(ReportRow::id).toList());
+        assertEquals(List.of(extraReport), admin.reportsAbout(goneUser, Y2031, Y2032).stream().map(ReportRow::id).toList());
+        assertTrue(admin.reportsAbout(ethan, Y2027, LocalDate.of(2028, 1, 1)).isEmpty());
+        assertThrows(ServiceException.class, () -> admin.reportsAbout(ethan, Y2027, Y2026));
+    }
+
+    @Test
     void theMessageIsPlainTextOrTheReportersCopyForAnEncryptedOne() {
         for (ReportRow row : sample()) {
             var detail = admin.getReport(row.id());

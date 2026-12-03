@@ -125,6 +125,23 @@ class AdminServiceTest extends DbTestBase {
     }
 
     @Test
+    void aNewConnectionFromTheSameAddressIsStillRefused() throws IOException {
+        SignInGuard guard = new SignInGuard();
+        Session first = new Session(new ObjectOutputStream(new ByteArrayOutputStream()), () -> { }, hub, "10.0.0.7");
+        AdminServiceImpl svc = new AdminServiceImpl(first, db, accounts, hub, guard, 0);
+        for (int i = 0; i < AdminServiceImpl.MAX_FAILURES; i++) {
+            refused(svc, "admin", "wrong");
+        }
+        Session again = new Session(new ObjectOutputStream(new ByteArrayOutputStream()), () -> { }, hub, "10.0.0.7");
+        AdminServiceImpl retry = new AdminServiceImpl(again, db, accounts, hub, guard, 0);
+        assertEquals(AdminServiceImpl.TOO_MANY, refused(retry, "admin", "chatapp123").getMessage());
+        assertFalse(again.isSignedIn());
+        Session other = new Session(new ObjectOutputStream(new ByteArrayOutputStream()), () -> { }, hub, "10.0.0.8");
+        new AdminServiceImpl(other, db, accounts, hub, guard, 0).signIn("admin", "chatapp123"); // another address is fine
+        assertTrue(other.isSignedIn());
+    }
+
+    @Test
     void aSuccessfulSignInResetsTheCount() throws IOException {
         Session s = session();
         AdminServiceImpl svc = service(s);

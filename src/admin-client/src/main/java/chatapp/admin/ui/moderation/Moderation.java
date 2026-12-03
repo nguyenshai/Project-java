@@ -97,10 +97,7 @@ public final class Moderation extends Screen {
         filters.add(period.button(update));
         if (byAccount) filters.add(status);
         Ui.add(page, filters);
-        if (!notice.isEmpty()) {
-            Ui.add(page, Ui.label(notice, 14, true));
-            notice = "";
-        }
+        showNotice(page);
         Ui.add(page, results);
         Ui.onText(search, update);
         status.addActionListener(e -> update.run());
@@ -142,17 +139,24 @@ public final class Moderation extends Screen {
 
     // ---- one account ----
 
-    private void account(Person who, AccountStatus status) {
+    /** {@code known} is the status the caller last saw; the page shows the one in the fresh answer once it comes. */
+    private void account(Person who, AccountStatus known) {
         JPanel page = page(name(who));
         addBack(page, "Reported accounts", () -> reports(true));
-        Ui.add(page, Ui.muted(handle(who) + "  ·  " + statusName(status)));
+        AccountStatus[] status = {known};
+        JLabel subtitle = Ui.muted(handle(who) + "  ·  " + statusName(known));
+        Ui.add(page, subtitle);
+        showNotice(page);
         JPanel body = Ui.column();
-        Runnable fetch = () -> load(() -> service.listReports(null, period.range().from(), end()), all -> {
-            List<ReportRow> mine = all.stream().filter(r -> r.reported().id() == who.id()).toList();
+        Runnable fetch = () -> load(() -> service.reportsAbout(who.id(), period.range().from(), end()), mine -> {
+            if (!mine.isEmpty()) { // every row carries the account's status now, whatever the period
+                status[0] = mine.get(0).reportedStatus();
+                subtitle.setText(handle(who) + "  ·  " + statusName(status[0]));
+            }
             load(() -> service.lockHistory(who.id(), period.range().from(), end()), locks -> {
                 body.removeAll();
                 Ui.add(body, Ui.label("Reports in selected year", 16, true));
-                reportTable(body, mine, r -> detail(r.id(), () -> account(who, status)));
+                reportTable(body, mine, r -> detail(r.id(), () -> account(who, status[0])));
                 Ui.add(body, Ui.label("Admin lock history", 16, true));
                 lockTable(body, locks);
                 body.revalidate();
@@ -215,7 +219,7 @@ public final class Moderation extends Screen {
             actions.add(Ui.button("Lock account", Ui.RED, Color.WHITE, () -> {
                 String who = name(r.reported()) + " (" + handle(r.reported()) + ")";
                 if (prompts.confirm(this, "Lock account", who, "This user will lose access until the account is unlocked.")) {
-                    background.run(() -> service.lockFromReport(r.id()), locked -> {
+                    load(() -> service.lockFromReport(r.id()), locked -> {
                         notice = "Account locked: " + handle(r.reported());
                         back.run();
                     }, error -> prompts.message(this, "Lock account", error.getMessage(), true));
@@ -230,6 +234,14 @@ public final class Moderation extends Screen {
     private static String messageText(ReportDetail r) {
         if (r.message() != null) return r.message();
         return r.encrypted() ? "This message is encrypted and the report has no copy of it." : "—";
+    }
+
+    /** Shows the pending notice (such as "Account locked") on the page it was meant for, once. */
+    private void showNotice(JPanel page) {
+        if (!notice.isEmpty()) {
+            Ui.add(page, Ui.label(notice, 14, true));
+            notice = "";
+        }
     }
 
     private void addBack(JPanel page, String label, Runnable action) {

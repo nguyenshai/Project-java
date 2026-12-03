@@ -18,6 +18,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /** The Users pages (F13). Every fact comes from the {@link AdminService}; calls run through {@link Background}. */
@@ -32,6 +33,7 @@ public final class Accounts extends Screen {
     private String query = "";
     private String statusFilter = ALL;
     private int listRequest; // answers to older list requests are dropped, so a slow reply cannot overwrite a newer one
+    private int view; // bumped whenever the page changes; a reply meant for an older page is dropped
 
     public Accounts(AdminService service, PeriodPicker period, Background background, Prompts prompts) {
         this.service = service;
@@ -62,7 +64,21 @@ public final class Accounts extends Screen {
         display(page);
     }
 
+    /**
+     * Runs a call whose answer replaces the page. Starting it, or leaving the page in any other way, makes every
+     * earlier pending answer stale, so a slow reply cannot pull the admin back to a page they already left.
+     */
+    private <T> void load(Supplier<T> work, Consumer<T> onSuccess, Consumer<ServiceException> onError) {
+        int ticket = ++view;
+        background.run(work, result -> {
+            if (ticket == view) onSuccess.accept(result);
+        }, error -> {
+            if (ticket == view) onError.accept(error);
+        });
+    }
+
     private void directory() {
+        view++;
         JPanel page = page("Users");
         JLabel title = (JLabel) page.getComponent(0);
         page.remove(title);
@@ -135,7 +151,7 @@ public final class Accounts extends Screen {
                 default -> new Loaded(user, null, null, null);
             };
         };
-        background.run(load, loaded -> showDetail(loaded, tab), this::fail);
+        load(load, loaded -> showDetail(loaded, tab), this::fail);
     }
 
     private void showDetail(Loaded loaded, String tab) {
@@ -176,13 +192,13 @@ public final class Accounts extends Screen {
         actions.add(Ui.button(lock, () -> {
             String message = locked ? "Restore sign-in access?" : "This user will lose access until the account is unlocked.";
             if (confirm(lock, u, message)) {
-                background.run(() -> locked ? service.unlockUser(u.id()) : service.lockUser(u.id()),
+                load(() -> locked ? service.unlockUser(u.id()) : service.lockUser(u.id()),
                     changed -> detail(u.id(), "Profile"), this::fail);
             }
         }));
         actions.add(Ui.button("Delete account", Ui.RED, Color.WHITE, () -> {
             if (confirm("Delete account", u, "Confirm that you want to delete this account.")) {
-                background.run(() -> {
+                load(() -> {
                     service.deleteUser(u.id());
                     return null;
                 }, done -> directory(), this::fail);
@@ -277,6 +293,7 @@ public final class Accounts extends Screen {
 
     /** Add (u is null) or edit. The server checks every field; its messages are shown under the form. */
     private void form(UserDetail u) {
+        view++;
         boolean edit = u != null;
         JPanel page = page(edit ? "Edit user" : "Add user");
         JButton back = Ui.button("Users", this::directory);
@@ -326,7 +343,7 @@ public final class Accounts extends Screen {
                 gender.getSelectedIndex() == 0 ? "" : (String) gender.getSelectedItem(), edit ? null : password);
             save[0].setEnabled(false);
             error.setText("Saving…");
-            background.run(() -> edit ? service.updateUser(u.id(), sent) : service.addUser(sent),
+            load(() -> edit ? service.updateUser(u.id(), sent) : service.addUser(sent),
                 saved -> {
                     pass.setText("");
                     repeat.setText("");

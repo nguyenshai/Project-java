@@ -43,8 +43,9 @@ public final class AdminServiceImpl implements AdminService {
 
     static final String WRONG = "Wrong username or password.";
     static final String LOCKED = "This account is locked.";
-    static final String TOO_MANY = "Too many wrong tries. Close the app and try again.";
-    static final int MAX_FAILURES = 5;
+    static final String TOO_MANY = "Too many wrong tries from this computer. Wait "
+            + SignInGuard.WINDOW.toMinutes() + " minutes and try again.";
+    static final int MAX_FAILURES = SignInGuard.MAX_FAILURES;
     private static final long FAILURE_DELAY_MS = 300;
 
     /** Checked when the name is unknown, so "no such user" takes as long as "wrong password". */
@@ -61,13 +62,20 @@ public final class AdminServiceImpl implements AdminService {
     private final AdminReports reports;
     private final AdminAnalytics analytics;
     private final long failureDelayMs;
-    private int failures;
+    private final SignInGuard guard;
 
-    public AdminServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub) {
-        this(session, db, accounts, hub, FAILURE_DELAY_MS);
+    /** {@code guard} is shared by every connection, so wrong tries are counted per IP address, not per connection. */
+    public AdminServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard) {
+        this(session, db, accounts, hub, guard, FAILURE_DELAY_MS);
     }
 
+    /** For tests: a guard of its own and no delay after a wrong try. */
     AdminServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, long failureDelayMs) {
+        this(session, db, accounts, hub, new SignInGuard(), failureDelayMs);
+    }
+
+    AdminServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard, long failureDelayMs) {
+        this.guard = guard;
         this.session = session;
         this.db = db;
         this.accounts = accounts;
@@ -81,7 +89,7 @@ public final class AdminServiceImpl implements AdminService {
 
     @Override
     public AdminProfile signIn(String username, String password) {
-        if (failures >= MAX_FAILURES) {
+        if (guard.blocked(session.address())) {
             session.closeAfterReply();
             throw new ServiceException(TOO_MANY);
         }
@@ -94,7 +102,7 @@ public final class AdminServiceImpl implements AdminService {
         if (account.status() != Account.Status.ACTIVE) {
             throw new ServiceException(Code.ACCOUNT_LOCKED, LOCKED); // only after the right password
         }
-        failures = 0;
+        guard.succeeded(session.address());
         session.signIn(account.id(), Role.ADMIN);
         return new AdminProfile(account.id(), account.username(), account.fullName());
     }
@@ -203,6 +211,11 @@ public final class AdminServiceImpl implements AdminService {
     }
 
     @Override
+    public List<ReportRow> reportsAbout(long userId, LocalDate from, LocalDate toExclusive) {
+        return reports.about(userId, from, toExclusive);
+    }
+
+    @Override
     public ReportDetail getReport(long id) {
         return reports.get(id);
     }
@@ -240,8 +253,7 @@ public final class AdminServiceImpl implements AdminService {
     }
 
     private ServiceException failed() {
-        failures++;
-        if (failures >= MAX_FAILURES) {
+        if (guard.failed(session.address())) {
             session.closeAfterReply();
         }
         try {

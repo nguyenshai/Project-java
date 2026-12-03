@@ -63,12 +63,7 @@ public final class AdminFrame extends JFrame {
 
     private void signOut() {
         signedIn = false;
-        new SwingWorker<Void, Void>() { // the server call must not block the Swing thread
-            @Override protected Void doInBackground() {
-                client.signOut();
-                return null;
-            }
-        }.execute();
+        client.signOut(); // returns at once; the goodbye to the server goes out in the background
         showLogin();
     }
 
