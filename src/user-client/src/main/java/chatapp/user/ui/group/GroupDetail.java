@@ -6,6 +6,7 @@ import chatapp.common.dto.user.Views.Group;
 import chatapp.common.dto.user.Views.Member;
 import chatapp.common.dto.user.Views.Person;
 import chatapp.common.dto.user.Views.Relation;
+import chatapp.user.ui.Refreshable;
 import chatapp.user.ui.shared.Dialogs;
 import chatapp.user.ui.shared.Form;
 import chatapp.user.ui.shared.RowTable;
@@ -29,10 +30,16 @@ final class GroupDetail {
     }
 
     void show() {
+        show(false);
+    }
+
+    /** Shows the detail; {@code refreshing} passes a lost connection on instead of treating it as "group gone". */
+    void show(boolean refreshing) {
         Group g;
         try {
             g = host.server.group(groupId);
         } catch (ServiceException e) {
+            if (refreshing && Refreshable.connectionLost(e)) throw e;
             host.banner(Ui.Banner.ERROR, e.getMessage());
             host.showList();
             return;

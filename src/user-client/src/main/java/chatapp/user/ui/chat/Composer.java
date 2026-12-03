@@ -19,7 +19,7 @@ final class Composer extends JPanel {
         void improve(String draft, String tone);
     }
 
-    private enum Panel { NONE, SUGGEST, IMPROVE }
+    private enum Panel { NONE, THINKING, SUGGEST, IMPROVE }
 
     private final Actions actions;
     private final JTextField input = Ui.field("Type a message...", 30);
@@ -27,6 +27,7 @@ final class Composer extends JPanel {
     private final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
     private final JLabel error = Ui.muted("");
     private Panel open = Panel.NONE;
+    private int ticket;
 
     Composer(String draft, Actions actions) {
         super(new BorderLayout());
@@ -95,6 +96,22 @@ final class Composer extends JPanel {
         buttons();
         revalidate();
         repaint();
+    }
+
+    /**
+     * Shows "Thinking..." in the AI panel while a Suggest or Improve request runs. Returns a ticket for
+     * {@link #waiting}: closing the panel, or asking again, makes the older ticket stale.
+     */
+    int thinking() {
+        JPanel card = aiCard("sparkles", "Thinking...", null);
+        card.add(Ui.muted("The AI assistant is working on it."));
+        show(Panel.THINKING, card);
+        return ++ticket;
+    }
+
+    /** True while the panel still shows the "Thinking..." of this ticket, i.e. its late result is still wanted. */
+    boolean waiting(int ticket) {
+        return open == Panel.THINKING && this.ticket == ticket;
     }
 
     /** Figma C9: three reply ideas, each with Insert. */

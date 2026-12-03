@@ -3,6 +3,7 @@ package chatapp.user.ui.group;
 import chatapp.common.service.UserService;
 import chatapp.common.dto.user.Views.Group;
 import chatapp.user.ui.Navigator;
+import chatapp.user.ui.Refreshable;
 import chatapp.user.ui.shared.RowTable;
 import chatapp.user.ui.shared.RowTable.Column;
 import chatapp.user.ui.shared.Screen;
@@ -14,11 +15,14 @@ import java.util.List;
  * Group page (Figma G1–G9): my groups with a name and role filter, the Create group form (F12a)
  * and the group detail (F12b–e, g). Group chat itself (F12f) is on the Chat page; "Open chat" links there.
  */
-public final class GroupPage extends Screen {
+public final class GroupPage extends Screen implements Refreshable {
     private static final String[] ROLES = {"All roles", "Group admin", "Member"};
     final UserService server;
     final Navigator nav;
     private String query = "", role = ROLES[0];
+    /** The group whose detail is shown; null on the list and on the Create group form. */
+    private Long openGroup;
+    private boolean creating;
 
     public GroupPage(UserService server, Navigator nav) {
         this.server = server;
@@ -40,7 +44,22 @@ public final class GroupPage extends Screen {
         return page;
     }
 
+    /**
+     * Re-reads the group list, or the open group's detail, and redraws it; the filters stay. If the open
+     * group is gone, the detail falls back to the list with its error notice. The Create group form has
+     * nothing to re-read and is left alone, so what is typed there is not lost.
+     */
+    @Override public void refresh() {
+        if (creating) return;
+        redraw(() -> {
+            if (openGroup == null) showList();
+            else new GroupDetail(this, openGroup).show(true);
+        });
+    }
+
     void showList() {
+        openGroup = null;
+        creating = false;
         JPanel page = page("Group", Ui.button("Create group", Ui.Style.PRIMARY, "plus", () -> showCreate(List.of())));
         JTextField search = Ui.field("Search group name", 22);
         search.setText(query);
@@ -90,10 +109,14 @@ public final class GroupPage extends Screen {
     }
 
     void showCreate(List<String> usernames) {
+        openGroup = null;
+        creating = true;
         new CreateGroupForm(this, usernames).show();
     }
 
     void showDetail(long groupId) {
+        openGroup = groupId;
+        creating = false;
         new GroupDetail(this, groupId).show();
     }
 

@@ -1,5 +1,7 @@
 package chatapp.user.ui;
 
+import chatapp.common.ServiceException;
+import chatapp.common.net.ServerEvent;
 import chatapp.common.service.UserService;
 import chatapp.user.preview.PreviewServer;
 import chatapp.user.ui.account.AccountPage;
@@ -16,18 +18,19 @@ import java.awt.*;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Window of the User client: the pre-login flow (Login, Register, Forgot password) and, after
  * sign-in, the workspace with the sidebar pages Chat, Group, Friend and Account. One
  * {@link PreviewServer} lives as long as the window, so an account registered here can sign in again.
  */
-public final class UserFrame extends JFrame {
+public final class UserFrame extends JFrame implements ServerEvents {
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
     private final UserService server = new PreviewServer();
     private final Auth auth;
-    private JPanel workspace;
+    private volatile Workspace workspace;
 
     public UserFrame() {
         super("ChatApp");
@@ -46,14 +49,34 @@ public final class UserFrame extends JFrame {
     /** Opens a fresh workspace for the signed-in user. */
     private void showWorkspace() {
         if (workspace != null) root.remove(workspace);
-        workspace = createContent(server, this::showLogin);
+        workspace = new Workspace(server, this::showLogin, this::sessionEnded);
         root.add(workspace, "Workspace");
         cards.show(root, "Workspace");
     }
 
     private void showLogin() {
+        if (workspace != null) {
+            root.remove(workspace);
+            workspace = null;
+        }
         auth.show("Login");
         cards.show(root, "Auth");
+    }
+
+    /** The server ended the session (or the connection died): back to Login with the reason on top. */
+    private void sessionEnded(String message) {
+        showLogin();
+        auth.notice(message);
+    }
+
+    /** Passes a server event to the open workspace; ignored when nobody is signed in. Any thread. */
+    @Override public void onServerEvent(ServerEvent event) {
+        if (SwingUtilities.isEventDispatchThread()) {
+            Workspace current = workspace;
+            if (current != null) current.handle(event);
+        } else {
+            SwingUtilities.invokeLater(() -> onServerEvent(event));
+        }
     }
 
     /** The workspace signed in as the sample user Maya Chen; used directly by tests. */
@@ -65,8 +88,17 @@ public final class UserFrame extends JFrame {
 
     /** The workspace for whoever is signed in on {@code server}; {@code onSignOut} runs after signing out. */
     public static JPanel createContent(UserService server, Runnable onSignOut) {
+        return createContent(server, onSignOut, message -> onSignOut.run());
+    }
+
+    /**
+     * Like {@link #createContent(UserService, Runnable)}, and {@code onSessionEnded} gets the reason (to
+     * show on the Login page) when the server locks or deletes the account or the connection is lost.
+     * The returned panel is a {@link ServerEvents}.
+     */
+    public static JPanel createContent(UserService server, Runnable onSignOut, Consumer<String> onSessionEnded) {
         Ui.install();
-        return new Workspace(server, onSignOut);
+        return new Workspace(server, onSignOut, onSessionEnded);
     }
 
     /** The pre-login flow; {@code onSignIn} runs after a successful sign-in or registration. */
@@ -81,6 +113,11 @@ public final class UserFrame extends JFrame {
         private final Login login;
         private final UserService server;
         private final Runnable onSignIn;
+
+        /** Shows a red banner on the Login page. */
+        void notice(String text) {
+            login.showNotice(text);
+        }
 
         Auth(UserService server, Runnable onSignIn) {
             this.server = server;
@@ -105,18 +142,25 @@ public final class UserFrame extends JFrame {
         }
     }
 
-    private static final class Workspace extends JPanel implements Navigator {
+    private static final class Workspace extends JPanel implements Navigator, ServerEvents {
+        static final String LOCKED = "Your account has been locked by an administrator.";
+        static final String DELETED = "Your account has been deleted.";
+        static final String DISCONNECTED = "The connection to the server was lost. Please sign in again.";
+
         private final UserService server;
         private final JPanel content = new JPanel(new CardLayout());
         private final Map<String, JButton> buttons = new LinkedHashMap<>();
         private final JPanel identity = new JPanel(new BorderLayout(10, 0));
         private final Runnable onSignOut;
+        private final Consumer<String> onSessionEnded;
         private Component current;
+        private boolean ended;
 
-        Workspace(UserService server, Runnable onSignOut) {
+        Workspace(UserService server, Runnable onSignOut, Consumer<String> onSessionEnded) {
             super(new BorderLayout());
             this.server = server;
             this.onSignOut = onSignOut;
+            this.onSessionEnded = onSessionEnded;
             add(sidebar(), BorderLayout.WEST);
             add(content, BorderLayout.CENTER);
             show("Chat", new ChatPage(server, this, null));
@@ -230,6 +274,48 @@ public final class UserFrame extends JFrame {
             content.repaint();
         }
 
+        // ------------------------------------------------------------------ server events
+
+        /** Any thread: moves to the Swing thread (or runs at once when already there). */
+        @Override public void onServerEvent(ServerEvent event) {
+            if (SwingUtilities.isEventDispatchThread()) handle(event);
+            else SwingUtilities.invokeLater(() -> handle(event));
+        }
+
+        /** Swing thread only. */
+        void handle(ServerEvent event) {
+            if (ended) return;
+            switch (event.type()) {
+                case ACCOUNT_LOCKED -> endSession(LOCKED);
+                case ACCOUNT_DELETED -> endSession(DELETED);
+                case DISCONNECTED -> endSession(DISCONNECTED);
+                default -> {
+                    if (current instanceof Refreshable page) {
+                        try {
+                            page.refresh();
+                        } catch (ServiceException e) {
+                            if (Refreshable.connectionLost(e)) endSession(DISCONNECTED);
+                            // any other failure: the page keeps what it shows
+                        }
+                    }
+                }
+            }
+        }
+
+        /** Closes every dialog, signs out (the connection may be dead, so a failure is ignored) and reports why. */
+        private void endSession(String message) {
+            if (ended) return;
+            ended = true;
+            Window window = SwingUtilities.getWindowAncestor(this);
+            if (window != null) for (Window owned : window.getOwnedWindows()) owned.dispose();
+            try {
+                server.signOut();
+            } catch (RuntimeException ignored) {
+                // nothing to do: the session is over either way
+            }
+            onSessionEnded.accept(message);
+        }
+
         @Override public void openChat(long chatId) { show("Chat", new ChatPage(server, this, chatId)); }
 
         @Override public void openGroup(long groupId) { show("Group", GroupPage.detail(server, this, groupId)); }
@@ -258,6 +344,7 @@ public final class UserFrame extends JFrame {
             if (Dialogs.confirm(this, "Sign out", me.fullName() + " (@" + me.username() + ")",
                     "You'll need your username and password to sign in again. Friends will see you as offline.",
                     "Sign out", Ui.Style.PRIMARY, "exit")) {
+                ended = true;
                 server.signOut();
                 onSignOut.run();
             }

@@ -11,10 +11,13 @@ import chatapp.common.dto.user.Views.Message;
 import chatapp.common.dto.user.Views.Person;
 import chatapp.common.dto.user.Views.Relation;
 import chatapp.user.ui.UserFrame;
+import chatapp.user.ui.shared.Background;
 import chatapp.user.ui.shared.Dialogs;
 import chatapp.user.ui.shared.RowTable;
 import chatapp.user.ui.shared.Ui;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import javax.swing.*;
@@ -27,6 +30,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class UserUiTest {
     private final List<String> asked = new ArrayList<>();
+
+    @BeforeAll
+    static void runBackgroundCallsInline() {
+        Background.setInline(true);
+    }
+
+    @AfterAll
+    static void restoreBackground() {
+        Background.setInline(false);
+    }
 
     @BeforeEach
     void answerDialogsWithYes() {

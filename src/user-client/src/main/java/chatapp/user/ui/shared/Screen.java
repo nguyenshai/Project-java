@@ -2,6 +2,8 @@ package chatapp.user.ui.shared;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Base class for the scrolling User pages (Group, Friend, Account). Copied from the Admin client's
@@ -12,6 +14,9 @@ import java.awt.*;
 public abstract class Screen extends JPanel {
     private Ui.Banner noticeKind;
     private String noticeText;
+    private Ui.Banner shownKind;
+    private String shownText;
+    private JScrollPane scroll;
 
     protected Screen() {
         super(new BorderLayout());
@@ -47,7 +52,52 @@ public abstract class Screen extends JPanel {
         noticeText = text;
     }
 
+    /**
+     * Runs {@code render} (which ends in {@link #display}) as a refresh of the page the person is
+     * looking at: the scroll position, the banner on show, and the focus and caret of a text field
+     * being typed in all stay as they were.
+     */
+    protected void redraw(Runnable render) {
+        int top = scroll == null ? 0 : scroll.getViewport().getViewPosition().y;
+        int typing = -1, caret = 0;
+        if (KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner() instanceof JTextField focused
+                && SwingUtilities.isDescendingFrom(focused, this)) {
+            typing = textFields(this).indexOf(focused);
+            caret = focused.getCaretPosition();
+        }
+        if (noticeText == null) {
+            noticeKind = shownKind;
+            noticeText = shownText;
+        }
+        render.run();
+        int fieldIndex = typing, caretAt = caret;
+        SwingUtilities.invokeLater(() -> {
+            if (scroll != null) {
+                Component view = scroll.getViewport().getView();
+                int max = Math.max(0, view.getPreferredSize().height - scroll.getViewport().getExtentSize().height);
+                scroll.getViewport().setViewPosition(new Point(0, Math.min(top, max)));
+            }
+            List<JTextField> fields = textFields(this);
+            if (fieldIndex >= 0 && fieldIndex < fields.size()) {
+                JTextField field = fields.get(fieldIndex);
+                field.requestFocusInWindow();
+                field.setCaretPosition(Math.min(caretAt, field.getText().length()));
+            }
+        });
+    }
+
+    private static List<JTextField> textFields(Container root) {
+        List<JTextField> fields = new ArrayList<>();
+        for (Component child : root.getComponents()) {
+            if (child instanceof JTextField field) fields.add(field);
+            if (child instanceof Container container) fields.addAll(textFields(container));
+        }
+        return fields;
+    }
+
     protected void display(JPanel page) {
+        shownKind = noticeKind;
+        shownText = noticeText;
         if (noticeText != null) {
             int index = Math.min(page.getComponentCount(), indexAfterTitle(page));
             page.add(Ui.banner(noticeKind, noticeText), index);
@@ -58,7 +108,7 @@ public abstract class Screen extends JPanel {
         JPanel body = new PageBody();
         body.setBackground(Ui.CANVAS);
         body.add(page, BorderLayout.NORTH);
-        JScrollPane scroll = new JScrollPane(body, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+        scroll = new JScrollPane(body, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(null);
         scroll.getViewport().setBackground(Ui.CANVAS);

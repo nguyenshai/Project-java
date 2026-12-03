@@ -6,6 +6,7 @@ import chatapp.common.dto.user.Views.Person;
 import chatapp.common.dto.user.Views.Relation;
 import chatapp.common.dto.user.Views.Request;
 import chatapp.user.ui.Navigator;
+import chatapp.user.ui.Refreshable;
 import chatapp.user.ui.shared.Dialogs;
 import chatapp.user.ui.shared.RowTable;
 import chatapp.user.ui.shared.RowTable.Column;
@@ -24,7 +25,7 @@ import java.util.Set;
  * (F09 + F06b: people who blocked me never appear; the action follows the relationship).
  * Chat and Create group are links to the Chat and Group pages.
  */
-public final class FriendPage extends Screen {
+public final class FriendPage extends Screen implements Refreshable {
     public static final String FRIENDS = "Friends", ONLINE = "Online", REQUESTS = "Requests", FIND = "Find people";
 
     private final UserService server;
@@ -38,6 +39,15 @@ public final class FriendPage extends Screen {
         this.nav = nav;
         this.tab = List.of(FRIENDS, ONLINE, REQUESTS, FIND).contains(tab) ? tab : FRIENDS;
         render();
+    }
+
+    /** Re-reads the current tab and redraws it; the tab, its filter, the search and the picked people stay. */
+    @Override public void refresh() {
+        if (tab.equals(ONLINE)) {
+            // Someone who went offline is no longer on the list, so they can't stay picked for a group.
+            selected.retainAll(server.online("").stream().map(Person::username).toList());
+        }
+        redraw(this::render);
     }
 
     private void render() {

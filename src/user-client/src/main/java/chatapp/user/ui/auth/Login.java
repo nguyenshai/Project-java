@@ -50,6 +50,13 @@ public final class Login extends AuthCard {
         revalidate();
     }
 
+    /** Shows a red banner above the fields, e.g. when the server ended the session. {@link #reset()} clears it. */
+    public void showNotice(String text) {
+        banner.removeAll();
+        addError("alert", text);
+        refreshBanner();
+    }
+
     private void submit(UserService server, Runnable onSignIn) {
         banner.removeAll();
         try {
@@ -60,10 +67,18 @@ public final class Login extends AuthCard {
             if (!form.show(e)) {
                 form.clearPasswords();
                 boolean locked = e.code() == ServiceException.Code.ACCOUNT_LOCKED;
-                banner.add(Ui.banner(Ui.Banner.ERROR, locked ? "lock" : "alert", e.getMessage()));
-                banner.setBorder(BorderFactory.createEmptyBorder(0, 0, 14, 0));
+                addError(locked ? "lock" : "alert", e.getMessage());
             }
         }
+        refreshBanner();
+    }
+
+    private void addError(String icon, String text) {
+        banner.add(Ui.banner(Ui.Banner.ERROR, icon, text));
+        banner.setBorder(BorderFactory.createEmptyBorder(0, 0, 14, 0));
+    }
+
+    private void refreshBanner() {
         banner.setMaximumSize(new Dimension(Integer.MAX_VALUE, banner.getPreferredSize().height));
         revalidate();
         repaint();

@@ -9,6 +9,8 @@ import chatapp.common.dto.user.Views.Member;
 import chatapp.common.dto.user.Views.Message;
 import chatapp.common.dto.user.Views.SearchHit;
 import chatapp.user.ui.Navigator;
+import chatapp.user.ui.Refreshable;
+import chatapp.user.ui.shared.Background;
 import chatapp.user.ui.shared.Dialogs;
 import chatapp.user.ui.shared.Ui;
 import javax.swing.*;
@@ -22,7 +24,7 @@ import java.util.List;
  * Clear history (F11d), search in one chat (F11f) or all chats (F11g) with jump, and the AI
  * Suggest / Improve panel (F11h). Group management itself is on the Group page.
  */
-public final class ChatPage extends JPanel {
+public final class ChatPage extends JPanel implements Refreshable {
     private final UserService server;
     private final Navigator nav;
     private Long chatId;
@@ -36,6 +38,7 @@ public final class ChatPage extends JPanel {
 
     // right pane
     private final JPanel right = new JPanel(new BorderLayout());
+    private final JPanel headerSlot = new JPanel(new BorderLayout());
     private final JPanel messagesSlot = new JPanel(new BorderLayout());
     private final JPanel bottomSlot = new JPanel(new BorderLayout());
     private final JPanel noticeSlot = new JPanel(new BorderLayout());
@@ -48,6 +51,7 @@ public final class ChatPage extends JPanel {
     private List<SearchHit> hits = List.of();
     private int hitIndex;
     private Long jumpTo;
+    private boolean refreshing;
 
     public ChatPage(UserService server, Navigator nav, Long chatId) {
         super(new BorderLayout());
@@ -87,6 +91,7 @@ public final class ChatPage extends JPanel {
         add(left, BorderLayout.WEST);
 
         right.setBackground(Ui.CANVAS);
+        headerSlot.setOpaque(false);
         messagesSlot.setOpaque(false);
         bottomSlot.setOpaque(false);
         noticeSlot.setOpaque(false);
@@ -98,6 +103,36 @@ public final class ChatPage extends JPanel {
         inChatField.addActionListener(e -> step(1));
         renderList();
         renderRight();
+    }
+
+    // ------------------------------------------------------------------ refresh (server events)
+
+    /**
+     * Re-reads the conversation list and, if a chat is open, its header and messages. The filter,
+     * open chat, search, selection and the Composer (its text and AI panel) are left as they are.
+     * If the open chat is gone or forbidden, the existing {@link #lostChat} handling closes it.
+     */
+    @Override public void refresh() {
+        refreshing = true;
+        try {
+            renderList();
+            if (chatId == null) return;
+            Chat chat;
+            try {
+                chat = server.chat(chatId);
+                headerSlot.removeAll();
+                headerSlot.add(header(chat));
+                headerSlot.revalidate();
+                headerSlot.repaint();
+            } catch (ServiceException e) {
+                if (Refreshable.connectionLost(e)) throw e;
+                lostChat(e);
+                return;
+            }
+            renderMessages(chat, true);
+        } finally {
+            refreshing = false;
+        }
     }
 
     // ------------------------------------------------------------------ left column
@@ -156,7 +191,9 @@ public final class ChatPage extends JPanel {
         }
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
-        top.add(header(chat), BorderLayout.NORTH);
+        headerSlot.removeAll();
+        headerSlot.add(header(chat));
+        top.add(headerSlot, BorderLayout.NORTH);
         if (searching) top.add(searchBar(), BorderLayout.CENTER);
         top.add(noticeSlot, BorderLayout.SOUTH);
         right.add(top, BorderLayout.NORTH);
@@ -322,6 +359,7 @@ public final class ChatPage extends JPanel {
             if (chat == null) chat = server.chat(chatId);
             messages = server.messages(chatId);
         } catch (ServiceException e) {
+            if (refreshing && Refreshable.connectionLost(e)) throw e;
             lostChat(e);
             return;
         }
@@ -518,20 +556,34 @@ public final class ChatPage extends JPanel {
             }
 
             @Override public void suggest() {
-                try {
-                    composer.showSuggestions(server.suggest(chatId));
-                } catch (ServiceException e) {
-                    composer.error(e.getMessage());
-                }
+                Composer box = composer;
+                long id = chatId;
+                int ticket = box.thinking();
+                Background.run(() -> server.suggest(id), ideas -> {
+                    if (stillWanted(box, id, ticket)) box.showSuggestions(ideas);
+                }, e -> aiFailed(box, id, ticket, e));
             }
 
             @Override public void improve(String draft, String tone) {
-                try {
-                    composer.showImprove(draft.strip(), server.improve(chatId, draft, tone), tone);
-                } catch (ServiceException e) {
-                    composer.error(e.getMessage());
-                }
+                Composer box = composer;
+                long id = chatId;
+                String original = draft.strip();
+                int ticket = box.thinking();
+                Background.run(() -> server.improve(id, draft, tone), improved -> {
+                    if (stillWanted(box, id, ticket)) box.showImprove(original, improved, tone);
+                }, e -> aiFailed(box, id, ticket, e));
             }
         };
+    }
+
+    /** A late AI result is dropped when the panel was closed, asked again, or the chat was switched meanwhile. */
+    private boolean stillWanted(Composer box, long id, int ticket) {
+        return composer == box && chatId != null && chatId == id && box.waiting(ticket);
+    }
+
+    private void aiFailed(Composer box, long id, int ticket, ServiceException e) {
+        if (!stillWanted(box, id, ticket)) return;
+        box.closePanel();
+        notice(Ui.Banner.ERROR, e.getMessage());
     }
 }

@@ -2,6 +2,7 @@ package chatapp.user.ui.auth;
 
 import chatapp.common.service.UserService;
 import chatapp.common.ServiceException;
+import chatapp.user.ui.shared.Background;
 import chatapp.user.ui.shared.Form;
 import chatapp.user.ui.shared.Ui;
 import javax.swing.*;
@@ -33,15 +34,21 @@ public final class ForgotPassword extends JPanel {
             Form.Field email = form.text("email", "Email", "name@example.com", null);
             card.add(email);
             gap(6);
+            JButton[] send = new JButton[1];
             Runnable submit = () -> {
-                try {
-                    sent(server.resetPassword(form.value("email")));
-                } catch (ServiceException e) {
+                if (!send[0].isEnabled()) return;   // already sending (Enter pressed again)
+                String address = form.value("email");
+                send[0].setEnabled(false);
+                send[0].setText("Sending...");
+                Background.run(() -> server.resetPassword(address), sentTo -> sent(sentTo), e -> {
+                    send[0].setEnabled(true);
+                    send[0].setText("Send new password");
                     if (!form.show(e)) email.error(e.getMessage());
-                }
+                });
             };
             ((JTextField) email.input).addActionListener(e -> submit.run());
-            card.add(primary("Send new password", "mail", submit));
+            send[0] = primary("Send new password", "mail", submit);
+            card.add(send[0]);
             finish();
         }};
         show(page);
