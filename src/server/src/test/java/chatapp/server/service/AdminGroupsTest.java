@@ -219,7 +219,8 @@ class AdminGroupsTest extends DbTestBase {
         var day = admin.groupActivity(mixed, LocalDate.of(2030, 3, 1), LocalDate.of(2030, 3, 2));
         assertEquals(3, day.size());
         assertEquals(LocalDateTime.parse("2030-03-01T23:59:59"), day.get(0).at());
-        assertEquals(GroupDao.MAX_TEXT, day.get(0).text().length());
+        assertEquals(GroupDao.MAX_TEXT + 1, day.get(0).text().length()); // 300 characters and "…"
+        assertTrue(day.get(0).text().endsWith("…"));
         var next = admin.groupActivity(mixed, LocalDate.of(2030, 3, 2), LocalDate.of(2030, 3, 3));
         assertEquals(1, next.size());
         assertEquals("next day", next.get(0).text());

@@ -35,7 +35,7 @@ public final class GroupDao {
                 + "LEFT JOIN user_account u ON u.id = m.user_id "
                 + "WHERE g.type = 'GROUP' AND lower(g.group_name) LIKE ? ESCAPE '\\' "
                 + "GROUP BY g.id ORDER BY g.created_at DESC, g.id DESC")) {
-            ps.setString(1, Sql.contains(query));
+            ps.setString(1, Sql.containsName(query));
             List<GroupRow> out = new ArrayList<>();
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -100,7 +100,7 @@ public final class GroupDao {
                 + " SELECT m.sent_at, 'MESSAGE', m.id,"
                 + "  a.id, a.username, a.full_name, a.status = 'DELETED',"
                 + "  NULL::bigint, NULL::varchar, NULL::varchar, NULL::boolean,"
-                + "  NULL::varchar, NULL::varchar, CASE WHEN m.key_version IS NULL THEN left(m.content, " + MAX_TEXT + ") END"
+                + "  NULL::varchar, NULL::varchar, CASE WHEN m.key_version IS NULL THEN left(m.content, " + (MAX_TEXT + 1) + ") END"
                 + " FROM message m JOIN user_account a ON a.id = m.sender_id"
                 + " WHERE m.conversation_id = ? AND m.sent_at >= ? AND m.sent_at < ?"
                 + ") x ORDER BY happened DESC, kind, seq DESC LIMIT ?")) {
@@ -118,11 +118,20 @@ public final class GroupDao {
                 while (rs.next()) {
                     out.add(new GroupEventRow(Times.dateTime(rs, "happened"), GroupEventKind.valueOf(rs.getString("kind")),
                             person(rs, "a"), person(rs, "t"), rs.getString("old_value"), rs.getString("new_value"),
-                            rs.getString("body")));
+                            shorten(rs.getString("body"))));
                 }
             }
             return out;
         }
+    }
+
+    /** Keeps the first {@link #MAX_TEXT} characters and marks a longer text with "…". */
+    private static String shorten(String text) {
+        if (text == null || text.length() <= MAX_TEXT) {
+            return text;
+        }
+        int end = Character.isHighSurrogate(text.charAt(MAX_TEXT - 1)) ? MAX_TEXT - 1 : MAX_TEXT;
+        return text.substring(0, end) + "…";
     }
 
     /** The person in the columns {@code <p>_id, <p>_user, <p>_name, <p>_del}, or null when there is none. */

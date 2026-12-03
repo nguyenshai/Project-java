@@ -12,10 +12,17 @@ final class Sql {
      */
     static String contains(String query) {
         String text = query == null ? "" : query.strip();
-        if (text.startsWith("@")) {
-            text = text.substring(1);
-        }
-        return "%" + text.toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        return like(text.startsWith("@") ? text.substring(1) : text);
+    }
+
+    /** Like {@link #contains} but keeps a leading "@" (for names that are not usernames, such as group names). */
+    static String containsName(String query) {
+        return like(query == null ? "" : query.strip());
+    }
+
+    private static String like(String text) {
+        return "%" + text.toLowerCase(java.util.Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%")
+                .replace("_", "\\_") + "%";
     }
 
     /** True when the pattern from {@link #contains} matches everything (no search text). */

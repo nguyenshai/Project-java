@@ -189,8 +189,10 @@ final class AdminUsers {
     /** Two requests can pass the duplicate check together; the unique index then decides. */
     private static ServiceException conflict(SQLException e) {
         if ("23505".equals(e.getSQLState())) {
-            String text = String.valueOf(e.getMessage());
-            return text.contains("email") ? new ServiceException("email", "This email is already in use.")
+            String constraint = e instanceof org.postgresql.util.PSQLException p && p.getServerErrorMessage() != null
+                    ? p.getServerErrorMessage().getConstraint() : null;
+            return "user_account_email_uk".equals(constraint)
+                    ? new ServiceException("email", "This email is already in use.")
                     : new ServiceException("username", "This username is already in use.");
         }
         return new ServiceException(chatapp.common.ServiceException.Code.SERVER, Db.GENERIC);
