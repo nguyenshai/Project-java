@@ -2,7 +2,7 @@ package chatapp.user;
 
 import chatapp.common.service.UserService;
 import chatapp.user.preview.PreviewServer;
-import chatapp.user.preview.ServiceException;
+import chatapp.common.ServiceException;
 import chatapp.common.dto.user.Views.Access;
 import chatapp.common.dto.user.Views.Chat;
 import chatapp.common.dto.user.Views.Delivery;

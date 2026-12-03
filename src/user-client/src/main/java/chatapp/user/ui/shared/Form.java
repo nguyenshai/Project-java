@@ -1,6 +1,6 @@
 package chatapp.user.ui.shared;
 
-import chatapp.user.preview.ServiceException;
+import chatapp.common.ServiceException;
 import javax.swing.*;
 import java.awt.*;
 import java.util.Arrays;

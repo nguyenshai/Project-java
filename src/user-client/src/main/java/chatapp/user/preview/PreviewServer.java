@@ -1,5 +1,5 @@
 package chatapp.user.preview;
-
+import chatapp.common.ServiceException;
 import chatapp.common.dto.user.Views;
 import chatapp.common.dto.user.Views.*;
 import chatapp.common.service.UserService;

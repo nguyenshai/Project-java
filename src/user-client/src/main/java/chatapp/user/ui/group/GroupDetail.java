@@ -1,7 +1,7 @@
 package chatapp.user.ui.group;
 
 import chatapp.common.service.UserService;
-import chatapp.user.preview.ServiceException;
+import chatapp.common.ServiceException;
 import chatapp.common.dto.user.Views.Group;
 import chatapp.common.dto.user.Views.Member;
 import chatapp.common.dto.user.Views.Person;

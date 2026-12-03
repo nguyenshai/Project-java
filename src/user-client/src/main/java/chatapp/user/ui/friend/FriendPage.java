@@ -1,7 +1,7 @@
 package chatapp.user.ui.friend;
 
 import chatapp.common.service.UserService;
-import chatapp.user.preview.ServiceException;
+import chatapp.common.ServiceException;
 import chatapp.common.dto.user.Views.Person;
 import chatapp.common.dto.user.Views.Relation;
 import chatapp.common.dto.user.Views.Request;
