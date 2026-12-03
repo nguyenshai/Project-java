@@ -1,5 +1,5 @@
 package chatapp.common.service;
-
+import chatapp.common.net.Anonymous;
 import chatapp.common.dto.user.Views.Account;
 import chatapp.common.dto.user.Views.Chat;
 import chatapp.common.dto.user.Views.Group;
@@ -25,16 +25,19 @@ public interface UserService {
     // ------------------------------------------------------------------ account (F01-F05)
 
     /** F02. Signs in and marks the user online; their waiting messages are delivered. */
+    @Anonymous
     Account signIn(String username, String password);
 
     /** Signs out and marks the user offline. */
     void signOut();
 
     /** F01. Creates the account and signs it in. Every failed field is reported at once. */
+    @Anonymous
     Account register(String username, String fullName, String email, String address, String birthDate,
                      String gender, String password, String confirm);
 
     /** F04. Sets a new random password and sends it by email; returns the address only. */
+    @Anonymous
     String resetPassword(String email);
 
     /** The signed-in account. */
