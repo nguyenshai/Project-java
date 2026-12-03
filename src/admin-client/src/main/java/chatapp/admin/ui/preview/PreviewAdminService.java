@@ -2,7 +2,11 @@ package chatapp.admin.ui.preview;
 
 import chatapp.admin.ui.preview.PreviewData.User;
 import chatapp.common.ServiceException;
+import chatapp.common.dto.admin.ActivityRow;
 import chatapp.common.dto.admin.AdminProfile;
+import chatapp.common.dto.admin.FriendCountRow;
+import chatapp.common.dto.admin.FriendOfFriendRow;
+import chatapp.common.dto.admin.Overview;
 import chatapp.common.dto.admin.FriendRow;
 import chatapp.common.dto.admin.GroupDetail;
 import chatapp.common.dto.admin.GroupEventRow;
@@ -306,6 +310,64 @@ public final class PreviewAdminService implements AdminService {
         return data.locks.stream().filter(e -> e.userId().equals(key) && inPeriod(e.at(), from, toExclusive))
             .sorted(Comparator.comparing(PreviewData.LockAction::at).reversed())
             .map(e -> new LockEvent(e.at(), e.locked() ? "LOCK" : "UNLOCK", admin)).toList();
+    }
+
+    // ---- Analytics ----
+
+    private static int[] perMonth(int year, java.util.stream.Stream<LocalDate> days) {
+        int[] counts = new int[12];
+        days.filter(d -> d.getYear() == year).forEach(d -> counts[d.getMonthValue() - 1]++);
+        return counts;
+    }
+
+    private static int total(int[] values) {
+        return java.util.Arrays.stream(values).sum();
+    }
+
+    @Override public Overview analyticsOverview(int year) {
+        int[] registrations = perMonth(year, data.users.stream().map(u -> u.created().toLocalDate()));
+        int[] signIns = perMonth(year, data.signIns.stream().map(s -> s.at().toLocalDate()));
+        int[] messages = perMonth(year, data.messages.stream().map(m -> m.at().toLocalDate()));
+        int[] active = new int[12];
+        for (int month = 1; month <= 12; month++) {
+            int m = month;
+            active[m - 1] = (int) data.appOpens.stream().filter(o -> o.date().getYear() == year
+                && o.date().getMonthValue() == m).map(PreviewData.AppOpen::userId).distinct().count();
+        }
+        int activeTotal = (int) data.appOpens.stream().filter(o -> o.date().getYear() == year)
+            .map(PreviewData.AppOpen::userId).distinct().count();
+        return new Overview(registrations, signIns, active, messages, total(registrations), total(signIns), activeTotal,
+            total(messages));
+    }
+
+    @Override public List<FriendCountRow> friendCounts(String query) {
+        String q = text(query);
+        return data.users.stream().filter(u -> matches(u, q))
+            .sorted(Comparator.comparing((User u) -> u.name().toLowerCase(Locale.ROOT)))
+            .map(u -> {
+                int direct = data.friendships(u.id()).size();
+                return new FriendCountRow(person(u.id()), u.created().toLocalDate(), direct,
+                    direct + data.mutualFriends(u.id()).size());
+            }).toList();
+    }
+
+    @Override public List<FriendOfFriendRow> friendsOfFriends(long id) {
+        User u = find(id);
+        return data.mutualFriends(u.id()).entrySet().stream()
+            .map(e -> new FriendOfFriendRow(person(e.getKey()), e.getValue().stream().map(data::name).sorted()
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new))))
+            .sorted(Comparator.comparing((FriendOfFriendRow r) -> r.person().fullName().toLowerCase(Locale.ROOT))).toList();
+    }
+
+    @Override public List<ActivityRow> activity(String query, LocalDate from, LocalDate toExclusive) {
+        String q = text(query);
+        var range = new chatapp.admin.ui.shared.PeriodPicker.Range(from, toExclusive.minusDays(1));
+        return data.users.stream().filter(u -> matches(u, q))
+            .sorted(Comparator.comparing((User u) -> u.name().toLowerCase(Locale.ROOT)))
+            .map(u -> Map.entry(u, data.activity(u.id(), range)))
+            .filter(e -> e.getValue().signIns() + e.getValue().opens() + e.getValue().people() + e.getValue().groups() > 0)
+            .map(e -> new ActivityRow(person(e.getKey().id()), e.getKey().created().toLocalDate(), e.getValue().signIns(),
+                e.getValue().opens(), e.getValue().people(), e.getValue().groups())).toList();
     }
 
     @Override public List<FriendRow> friends(long id) {

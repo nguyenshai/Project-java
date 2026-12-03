@@ -1,7 +1,11 @@
 package chatapp.common.service;
 
 import chatapp.common.ServiceException;
+import chatapp.common.dto.admin.ActivityRow;
 import chatapp.common.dto.admin.AdminProfile;
+import chatapp.common.dto.admin.FriendCountRow;
+import chatapp.common.dto.admin.FriendOfFriendRow;
+import chatapp.common.dto.admin.Overview;
 import chatapp.common.dto.admin.FriendRow;
 import chatapp.common.dto.admin.GroupDetail;
 import chatapp.common.dto.admin.GroupEventRow;
@@ -137,4 +141,31 @@ public interface AdminService {
 
     /** Lock and unlock actions on one account with {@code from <= time < toExclusive}, newest first. */
     List<LockEvent> lockHistory(long userId, LocalDate from, LocalDate toExclusive);
+
+    // ---- Analytics (F18-F21), read only. ----
+
+    /**
+     * The monthly figures and the totals of a calendar year.
+     *
+     * @throws chatapp.common.ServiceException {@code RULE} for a year outside 1900 to 2200
+     */
+    Overview analyticsOverview(int year);
+
+    /** Existing Users whose name or username contains {@code query} (null or blank for all), by name. */
+    List<FriendCountRow> friendCounts(String query);
+
+    /**
+     * The friends of the user's friends, by name.
+     *
+     * @throws chatapp.common.ServiceException {@code RULE} when the user does not exist
+     */
+    List<FriendOfFriendRow> friendsOfFriends(long id);
+
+    /**
+     * Existing Users with some activity in {@code from <= time < toExclusive}, by name; {@code query} works as in
+     * {@link #friendCounts}.
+     *
+     * @throws chatapp.common.ServiceException {@code RULE} for a bad period
+     */
+    List<ActivityRow> activity(String query, LocalDate from, LocalDate toExclusive);
 }

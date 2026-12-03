@@ -2,7 +2,11 @@ package chatapp.server.service;
 
 import chatapp.common.ServiceException;
 import chatapp.common.ServiceException.Code;
+import chatapp.common.dto.admin.ActivityRow;
 import chatapp.common.dto.admin.AdminProfile;
+import chatapp.common.dto.admin.FriendCountRow;
+import chatapp.common.dto.admin.FriendOfFriendRow;
+import chatapp.common.dto.admin.Overview;
 import chatapp.common.dto.admin.FriendRow;
 import chatapp.common.dto.admin.GroupDetail;
 import chatapp.common.dto.admin.GroupEventRow;
@@ -21,6 +25,7 @@ import chatapp.common.dto.admin.UserRow;
 import chatapp.common.enums.AccountStatus;
 import chatapp.common.service.AdminService;
 import chatapp.server.dao.AccountDao;
+import chatapp.server.dao.AnalyticsDao;
 import chatapp.server.dao.Db;
 import chatapp.server.dao.GroupDao;
 import chatapp.server.dao.HistoryDao;
@@ -54,6 +59,7 @@ public final class AdminServiceImpl implements AdminService {
     private final AdminHistory history;
     private final AdminGroups groups;
     private final AdminReports reports;
+    private final AdminAnalytics analytics;
     private final long failureDelayMs;
     private int failures;
 
@@ -69,6 +75,7 @@ public final class AdminServiceImpl implements AdminService {
         this.history = new AdminHistory(db, new HistoryDao());
         this.groups = new AdminGroups(db, new GroupDao());
         this.reports = new AdminReports(db, new ReportDao(), users);
+        this.analytics = new AdminAnalytics(db, new AnalyticsDao());
         this.failureDelayMs = failureDelayMs;
     }
 
@@ -208,6 +215,28 @@ public final class AdminServiceImpl implements AdminService {
     @Override
     public List<LockEvent> lockHistory(long userId, LocalDate from, LocalDate toExclusive) {
         return reports.lockHistory(userId, from, toExclusive);
+    }
+
+    // ---- Analytics (F18-F21): read only, in AdminAnalytics ----
+
+    @Override
+    public Overview analyticsOverview(int year) {
+        return analytics.overview(year);
+    }
+
+    @Override
+    public List<FriendCountRow> friendCounts(String query) {
+        return analytics.friendCounts(query);
+    }
+
+    @Override
+    public List<FriendOfFriendRow> friendsOfFriends(long id) {
+        return analytics.friendsOfFriends(id);
+    }
+
+    @Override
+    public List<ActivityRow> activity(String query, LocalDate from, LocalDate toExclusive) {
+        return analytics.activity(query, from, toExclusive);
     }
 
     private ServiceException failed() {

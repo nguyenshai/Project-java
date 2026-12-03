@@ -49,7 +49,9 @@ class AdminUiTest {
             button(shell, "Friend Counts").doClick(0);
             JTable table = components(shell).stream().filter(JTable.class::isInstance).map(JTable.class::cast)
                 .findFirst().orElseThrow();
-            table.setRowSelectionInterval(0, 0);
+            int row = 0; // the list is sorted by name; open the first person who has friends
+            while ((int) table.getValueAt(row, 3) == 0) row++;
+            table.setRowSelectionInterval(row, row);
             table.getActionMap().get("openRow").actionPerformed(null);
             assertColumns(shell, "Full name", "Username", "Friends since");
             assertColumns(shell, "Group name", "Group role", "Joined");

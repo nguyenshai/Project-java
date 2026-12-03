@@ -97,13 +97,13 @@ public final class AdminFrame extends JFrame {
     public static JPanel createContent(Runnable onSignOut, String adminName) {
         Ui.install();
         PreviewData preview = new PreviewData();
-        return new Workspace(onSignOut, adminName, preview, new PreviewAdminService(preview), Background.INLINE, PreviewData.NOW.toLocalDate());
+        return new Workspace(onSignOut, adminName, new PreviewAdminService(preview), Background.INLINE, PreviewData.NOW.toLocalDate());
     }
 
-    /** A workspace whose Users pages talk to {@code service}; the other pages still show the preview data. */
+    /** A workspace whose pages all talk to {@code service}. */
     public static JPanel createContent(Runnable onSignOut, String adminName, AdminService service, Background background) {
         Ui.install();
-        return new Workspace(onSignOut, adminName, new PreviewData(), service, background, LocalDate.now(REPORTING_ZONE));
+        return new Workspace(onSignOut, adminName, service, background, LocalDate.now(REPORTING_ZONE));
     }
 
     public static AdminLogin createLogin(Authenticator authenticator, Consumer<AdminProfile> onSignedIn) {
@@ -112,7 +112,6 @@ public final class AdminFrame extends JFrame {
     }
 
     private static final class Workspace extends JPanel {
-        private final PreviewData data;
         private final AdminService service;
         private final Background background;
         private final PeriodPicker period;
@@ -123,12 +122,11 @@ public final class AdminFrame extends JFrame {
         private final String adminName;
         private Component current;
 
-        Workspace(Runnable onSignOut, String adminName, PreviewData data, AdminService service, Background background,
+        Workspace(Runnable onSignOut, String adminName, AdminService service, Background background,
                   LocalDate today) {
             super(new BorderLayout());
             this.onSignOut = onSignOut;
             this.adminName = adminName;
-            this.data = data;
             this.service = service;
             this.background = background;
             this.today = today;
@@ -231,7 +229,7 @@ public final class AdminFrame extends JFrame {
                 case "Users" -> new Accounts(service, period, background, Prompts.SWING);
                 case "Account History" -> new History(service, period, background, today);
                 case "Chat Groups" -> new Groups(service, period, background);
-                case "Analytics" -> new Analytics(data, period);
+                case "Analytics" -> new Analytics(service, period, background);
                 default -> new Moderation(service, period, background, Prompts.SWING);
             };
             content.add(current, name);

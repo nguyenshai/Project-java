@@ -199,6 +199,14 @@ class AdminServiceTest extends DbTestBase {
                 long linh = reports.stream().filter(r -> r.id() == 1003).findFirst().orElseThrow().reported().id();
                 assertEquals("LOCK", admin.lockHistory(linh, year, year.plusYears(1)).get(0).action());
                 assertThrows(ServiceException.class, () -> admin.getReport(999_999));
+                assertEquals(722, admin.analyticsOverview(2026).signInsTotal());
+                assertEquals(12, admin.analyticsOverview(2026).registrations().length);
+                var counts = admin.friendCounts("maya");
+                assertEquals("mayachen", counts.get(0).person().username());
+                assertTrue(counts.get(0).network() >= counts.get(0).direct());
+                assertTrue(admin.friendsOfFriends(counts.get(0).person().id()).stream()
+                        .allMatch(f -> !f.through().isEmpty()));
+                assertFalse(admin.activity("maya", year, year.plusYears(1)).isEmpty());
                 admin.signOut();
                 assertEquals(Code.NOT_SIGNED_IN, assertThrows(ServiceException.class, admin::signOut).code());
             }

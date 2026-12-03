@@ -31,7 +31,7 @@ chatapp.admin
     ├── history/History      Account History (Sign-ins, New Accounts), on AdminService
     ├── groups/Groups        Chat Groups (list, members, Activity, Monitoring), on AdminService
     ├── moderation/Moderation  Spam Reports (F16, on AdminService: listReports, getReport, lockFromReport, lockHistory)
-    ├── analytics/Analytics  Overview, Friend Counts, Activity
+    ├── analytics/Analytics  Analytics (F18-F21, on AdminService: analyticsOverview, friendCounts, friendsOfFriends, activity)
     ├── preview/PreviewData  in-memory data; PreviewAdminService exposes it as an AdminService for tests
     └── shared
         ├── Screen           base class: page(title) builds a page, display(page) swaps the scrollable body
@@ -42,7 +42,7 @@ chatapp.admin
 
 - `AdminFrame.createContent()` returns the signed-in workspace (tests use it directly).
   `AdminFrame.createLogin(onSignIn)` returns the login page.
-- All screens share one `PreviewData` and one `PeriodPicker`, so a lock or a year change is visible everywhere.
+- All screens share one `PeriodPicker` and one `AdminService` (the real server, or `PreviewAdminService` over `PreviewData` in tests and previews), so a lock or a year change is visible everywhere.
 - Icons: `src/main/resources/images/admin/<name>.png`, with `-active` variants for the selected sidebar item.
 - The signed-in administrator is shown as **"Admin"** (`PreviewData.ADMIN_NAME`). It is also used as the actor in lock history.
 
@@ -118,6 +118,7 @@ They are rendered at 1280×800 from `AdminFrame.createContent()`. Re-capture the
 
 - Integer columns use JTable's default number renderer (right-aligned, no custom padding), so they look slightly
   different from text columns.
+- Analytics counts only User accounts. The overview includes deleted accounts (registrations, sign-ins, active users, messages); Friend Counts and Activity list existing accounts only. "People chatted with" counts the people a user sent a private message to, "Groups chatted in" the groups they sent a message in, both in the chosen year. Friend counts show today's friendships. The `= < >` filters run in the client.
 - Spam report search matches the **reported** account's username or full name only, not the reporter. A deleted reported account is shown as "Deleted account" with status Deleted and cannot be locked. An encrypted message shows the reporter's copy sent with the report, or a note that there is none.
 - The admin login accepts any non-empty credentials (preview). V2 must check the password hash and
   `systemRole = ADMIN` on the server, and reject `LOCKED` accounts.
