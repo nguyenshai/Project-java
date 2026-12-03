@@ -156,7 +156,7 @@ public final class RpcClient implements AutoCloseable {
     private void readLoop() {
         try {
             while (true) {
-                Object message = in.readObject();
+                Object message = Wire.read(in);
                 if (message instanceof Reply reply) {
                     CompletableFuture<Reply> f = pending.remove(reply.id());
                     if (f != null) {
