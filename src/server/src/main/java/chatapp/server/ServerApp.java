@@ -1,6 +1,10 @@
 package chatapp.server;
 
+import chatapp.common.service.AdminService;
 import chatapp.server.config.ServerConfig;
+import chatapp.server.network.Role;
+import chatapp.server.service.AdminServiceImpl;
+import chatapp.server.service.SignInGuard;
 import chatapp.server.dao.AccountDao;
 import chatapp.server.dao.Db;
 import chatapp.server.network.Dispatcher;
@@ -19,6 +23,11 @@ import org.springframework.context.annotation.Bean;
 public class ServerApp {
 
     public static void main(String[] args) {
+        // The JDBC driver sends the JVM time zone to PostgreSQL. Windows reports Vietnam as the old name
+        // "Asia/Saigon", which PostgreSQL 17 no longer knows ("invalid value for parameter TimeZone").
+        if ("Asia/Saigon".equals(java.util.TimeZone.getDefault().getID())) {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
+        }
         SpringApplication.run(ServerApp.class, args);
     }
 
@@ -42,11 +51,20 @@ public class ServerApp {
         return new AccountDao();
     }
 
+    /** One for the whole server: wrong sign-ins are counted per IP address across connections. */
     @Bean
-    ServiceRegistry registry() {
-        // T5 registers AdminService here, Hai's UserService next to it:
-        // registry.register(AdminService.class, Role.ADMIN, session -> new AdminServiceImpl(session, ...));
-        return new ServiceRegistry();
+    SignInGuard signInGuard() {
+        return new SignInGuard();
+    }
+
+    @Bean
+    ServiceRegistry registry(Db db, AccountDao accounts, EventHub hub, SignInGuard guard) {
+        ServiceRegistry registry = new ServiceRegistry();
+        registry.register(AdminService.class, Role.ADMIN,
+                session -> new AdminServiceImpl(session, db, accounts, hub, guard));
+        // Hai's UserService goes next to it:
+        // registry.register(UserService.class, Role.USER, session -> new UserServiceImpl(session, db, accounts, hub, guard));
+        return registry;
     }
 
     @Bean(initMethod = "start", destroyMethod = "close")

@@ -22,11 +22,24 @@ public final class Session implements AutoCloseable {
     private final Map<String, Object> services = new ConcurrentHashMap<>();
     private volatile long accountId;
     private volatile Role role;
+    private volatile boolean closeAfterReply;
+    private final String address;
 
     public Session(ObjectOutputStream out, Closeable link, EventHub hub) {
+        this(out, link, hub, "local");
+    }
+
+    /** {@code address} is the client's IP address, used to count wrong sign-ins across connections. */
+    public Session(ObjectOutputStream out, Closeable link, EventHub hub, String address) {
         this.out = out;
         this.link = link;
         this.hub = hub;
+        this.address = address;
+    }
+
+    /** The client's IP address ("local" for sessions made in tests). */
+    public String address() {
+        return address;
     }
 
     public boolean isSignedIn() {
@@ -60,6 +73,15 @@ public final class Session implements AutoCloseable {
         }
         role = null;
         accountId = 0;
+    }
+
+    /** Asks the server to close this connection once the reply to the current call has been sent. */
+    public void closeAfterReply() {
+        closeAfterReply = true;
+    }
+
+    public boolean closeRequested() {
+        return closeAfterReply;
     }
 
     /** Service objects of this session, keyed by service name; built by the dispatcher. */

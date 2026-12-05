@@ -76,14 +76,17 @@ public final class TcpServer implements AutoCloseable {
             out.flush();
             ObjectInputStream in = Wire.input(socket.getInputStream());
             socket.setSoTimeout(0);
-            session = new Session(out, socket, hub);
+            session = new Session(out, socket, hub, socket.getInetAddress().getHostAddress());
             open.add(session);
             while (session.isOpen()) {
-                Object message = in.readObject();
+                Object message = Wire.read(in);
                 if (!(message instanceof Call call)) {
                     break; // clients only ever send calls
                 }
                 session.send(dispatcher.handle(session, call));
+                if (session.closeRequested()) {
+                    break; // a service asked to hang up after its reply (for example too many wrong passwords)
+                }
             }
         } catch (IOException | ClassNotFoundException | RuntimeException e) {
             // client left, or sent something the filter refused: drop the connection

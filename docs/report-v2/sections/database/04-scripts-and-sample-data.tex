@@ -1,0 +1,206 @@
+\paragraph{Scripts and sample data}
+\mbox{}\par
+
+The \texttt{script/} folder of the submission holds two PostgreSQL scripts. Each
+runs in one transaction, so a failure leaves the database unchanged. The steps to
+run them are in Section~\ref{subsec:installation}.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\captionof{table}{Database scripts}
+\label{tab:db-scripts}
+\begin{tabularx}{\textwidth}{|L{3.8cm}|Y|}
+  \hline
+  \textbf{Script} & \textbf{What it does}\\
+  \hline
+  \texttt{create\_database.sql} &
+  Creates the 16 tables of the ERD with their keys, \texttt{CHECK} constraints and
+  indexes, and the \texttt{pg\_trgm} extension used by the ``contains'' searches.
+  It can be run again: it drops the existing tables first, so all data is lost.\\
+  \hline
+  \texttt{sample\_data.sql} &
+  Empties every table and loads the team's shared sample data, then moves each
+  identity sequence past the loaded ids so new rows get new ids. The file is
+  edited by hand and never regenerated, so both members and the tests work with
+  the same accounts, ids, keys and messages.\\
+  \hline
+\end{tabularx}
+\end{center}
+
+The sample data simulates the system in use, day by day, from 1 October to
+19 November 2026 at 12:00. Account registrations are spread from September 2025
+to November 2026, so the registration chart has data in many months. Every
+account has the password \texttt{chatapp123}; the accounts to start with are in
+Table~\ref{tab:sample-accounts}. The 25 accounts follow four activity profiles:
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\captionof{table}{Activity profiles of the sample accounts}
+\label{tab:sample-profiles}
+\begin{tabularx}{\textwidth}{|L{2.4cm}|L{5.4cm}|Y|}
+  \hline
+  \textbf{Profile} & \textbf{Accounts} & \textbf{Behaviour}\\
+  \hline
+  Administrator & \texttt{admin} & Uses only the Administrator application.\\
+  \hline
+  Highly active (6) &
+  \texttt{mayachen}, \texttt{noahp}, \texttt{avab}, \texttt{isabelc},
+  \texttt{sofiareyes}, \texttt{lucasb} &
+  Almost every day, three to seven app opens a day; they send most of the
+  messages.\\
+  \hline
+  Regular (8) &
+  \texttt{ethanp}, \texttt{linhng}, \texttt{analopez}, \texttt{davelin},
+  \texttt{oliviar}, \texttt{khoatran}, \texttt{minhle}, \texttt{priyas} &
+  Most days, never more than two days in a row without opening the app.\\
+  \hline
+  Low or new (10) &
+  \texttt{owentran}, \texttt{dkang}, \texttt{zoem}, \texttt{ryanh},
+  \texttt{tomwu}, \texttt{kevinm}, \texttt{quanph}, \texttt{hanab},
+  \texttt{jakeo}, \texttt{lilyv} &
+  Scattered use: recent sign-ups, rare users, and the locked and deleted
+  accounts.\\
+  \hline
+\end{tabularx}
+\end{center}
+
+Table~\ref{tab:sample-rows} gives the number of rows in each table after
+\texttt{sample\_data.sql} is loaded. The numbers were counted on a database
+created from the two scripts.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\captionof{table}{Rows per table in the sample data}
+\label{tab:sample-rows}
+\begin{tabularx}{\textwidth}{|L{3.6cm}|C{1.3cm}|Y|}
+  \hline
+  \textbf{Table} & \textbf{Rows} & \textbf{What the rows are}\\
+  \hline
+  \texttt{UserAccount} & 25 & 1 administrator and 24 users: 20 active, 3 locked,
+    2 deleted.\\
+  \hline
+  \texttt{FriendRequest} & 48 & 38 accepted, 6 pending, 4 declined.\\
+  \hline
+  \texttt{Friendship} & 38 & One per accepted request.\\
+  \hline
+  \texttt{UserBlock} & 4 & Four one-way blocks.\\
+  \hline
+  \texttt{Conversation} & 30 & 23 private chats and 7 groups (2 of them
+    encrypted).\\
+  \hline
+  \texttt{ConversationMember} & 79 & Members of the chats and groups, including
+    members who left or were removed.\\
+  \hline
+  \texttt{Message} & 895 & 69 of them encrypted; sent between 1 October and
+    19 November 2026.\\
+  \hline
+  \texttt{HiddenMessage} & 10 & Messages a user removed from their own
+    history.\\
+  \hline
+  \texttt{SpamReport} & 8 & 2 of them on encrypted messages.\\
+  \hline
+  \texttt{LoginHistory} & 722 & Sign-ins.\\
+  \hline
+  \texttt{AppOpenEvent} & 2048 & App opens.\\
+  \hline
+  \texttt{UserKey} & 24 & One key pair for every user account.\\
+  \hline
+  \texttt{GroupKey} & 5 & Key versions 1 and 2 of the two encrypted groups, and
+    version 1 of a group whose encryption was turned off.\\
+  \hline
+  \texttt{GroupKeyShare} & 18 & Copies of the group keys, one per member and key
+    version.\\
+  \hline
+  \texttt{GroupEvent} & 49 & Group changes shown in the Activity tab.\\
+  \hline
+  \texttt{AccountLockLog} & 7 & 5 locks (4 of them from a spam report) and
+    2 unlocks.\\
+  \hline
+\end{tabularx}
+\end{center}
+
+The data includes at least three cases of every feature, so each screen and each
+rule can be seen in the applications without adding data by hand
+(Table~\ref{tab:sample-cases}).
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|L{3cm}|L{\dimexpr\textwidth-5.4cm-6\tabcolsep-4\arrayrulewidth\relax}|L{2.4cm}|}
+  \caption{Feature cases in the sample data}
+  \label{tab:sample-cases}\\
+  \hline
+  \textbf{Case} & \textbf{Data} & \textbf{Used by}\\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{Case} & \textbf{Data} & \textbf{Used by}\\
+  \hline
+  \endhead
+  Account status &
+  Locked: \texttt{linhng}, \texttt{owentran}, \texttt{ryanh}. Deleted (soft
+  delete): \texttt{tomwu}, \texttt{kevinm}. Locked and later unlocked:
+  \texttt{ethanp}, \texttt{davelin}. &
+  \hyperlink{F01}{F01}, \hyperlink{F13}{F13}\\
+  \hline
+  Registrations &
+  Accounts created in 14 different months from September 2025 to November 2026. &
+  \hyperlink{F17}{F17}, \hyperlink{F18}{F18}\\
+  \hline
+  Friend requests &
+  6 pending, 38 accepted, 4 declined. &
+  \hyperlink{F07}{F07}, \hyperlink{F19}{F19}\\
+  \hline
+  Blocks &
+  \texttt{mayachen} blocks \texttt{dkang}, \texttt{zoem} blocks \texttt{mayachen},
+  \texttt{lucasb} blocks \texttt{jakeo}, \texttt{priyas} blocks \texttt{ryanh}. &
+  \hyperlink{F08}{F08}, \hyperlink{F09}{F09}\\
+  \hline
+  Groups &
+  Class Announcements, Java Study Group (encrypted), Campus Events, Project Team,
+  Weekend Football, Design Club (encrypted) and Roommates (2 members, encryption
+  turned on and then off); from 2 to 6 current members. &
+  \hyperlink{F12}{F12}, \hyperlink{F15}{F15}\\
+  \hline
+  Group events &
+  7 groups created, 26 members added, 3 renames, 3 role changes, 3 members who
+  left, 3 members removed, encryption turned on 3 times and off once. &
+  \hyperlink{F12}{F12}, \hyperlink{F15}{F15}\\
+  \hline
+  New group key &
+  Java Study Group and Design Club have key versions 1 and 2. The member who was
+  removed (\texttt{davelin}, Java Study Group) or left (\texttt{analopez}, Design
+  Club) holds only version 1, so they cannot read newer messages. &
+  \hyperlink{F12}{F12}\\
+  \hline
+  Chat history &
+  10 hidden messages, 4 chats whose history was cleared by one member, and
+  3 private messages still waiting for an offline recipient. Group messages
+  never use the delivery time. &
+  \hyperlink{F11}{F11}\\
+  \hline
+  Spam reports &
+  8 reports; 2 on encrypted messages carry the plain-text copy sent by the
+  reporter; 4 led to a lock. &
+  \hyperlink{F10}{F10}, \hyperlink{F16}{F16}\\
+  \hline
+  Lock history &
+  5 locks and 2 unlocks, with the administrator, the time and the reason. &
+  \hyperlink{F13}{F13}, \hyperlink{F16}{F16}\\
+  \hline
+  Sign-ins and app opens &
+  722 sign-ins and 2048 app opens over seven weeks, following the activity
+  profiles. &
+  \hyperlink{F14}{F14}, \hyperlink{F20}{F20}, \hyperlink{F21}{F21}\\
+  \hline
+\end{longtable}
+\endgroup
+
+The tests of the server load the same two scripts into a separate test database
+before each run (Section~\ref{sec:testing}), so the expected figures in the tests are
+the figures in these tables.
+\placeholder{if H4--H10 change \texttt{sample\_data.sql}, update the counts in
+Tables~\ref{tab:sample-rows} and~\ref{tab:sample-cases}.}

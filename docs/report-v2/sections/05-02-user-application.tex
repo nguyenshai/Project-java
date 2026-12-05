@@ -1,0 +1,112 @@
+\subsubsection{User application -- Java Swing}
+\label{subsubsec:client-user}
+
+\placeholder{Nguyễn Sơn Hải: update this part to the finished User application:
+how it connects (\texttt{RpcClient} and \texttt{UserService}), how events refresh the
+open page, what happens when the connection is lost or the account is locked, and
+any screen that changed since Version 1. The screen list below is the Version 1
+design and is kept until then.}
+
+The \texttt{UserService} methods are listed in
+\placeholder{table of \texttt{UserService} methods by function code, like
+Table~\ref{tab:admin-service}}.
+
+\paragraph{Navigation and screen list}
+\label{par:user-navigation}
+\mbox{}\par
+When it starts, the application opens the \textbf{Sign in} screen,
+separate from \textbf{Admin Sign in}. From there the user can go to \textbf{Register}
+or \textbf{Forgot password}. After signing in, the left sidebar is split into
+\textbf{Messages} (\textbf{Chat}, \textbf{Group}), \textbf{People}
+(\textbf{Friend}) and \textbf{Settings} (\textbf{Account}); the \textbf{Chat} screen
+opens first. Each function lives on exactly one screen; other screens only link to
+it. For example, the \textbf{Chat} button on the \textbf{Friend} page opens the
+conversation on the \textbf{Chat} page, and the \textbf{Create group} button opens
+the \textbf{Group} page's create form with the selected members.
+Table~\ref{tab:user-screen-map} maps the Swing interface to the Figma prototype~\cite{ref:figma} and
+to the function codes of the assignment. Labels in the table are quoted from the
+interface.
+
+\begingroup
+\small
+\begin{longtable}{|L{4.3cm}|L{\dimexpr\textwidth-4.3cm-4\tabcolsep-3\arrayrulewidth\relax}|}
+  \caption{User screens}
+  \label{tab:user-screen-map}\\
+  \hline
+  \textbf{Screen} & \textbf{Functions and content}\\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{Screen} & \textbf{Functions and content}\\
+  \hline
+  \endhead
+  \href{https://www.figma.com/design/maCogjZs9eOOhfkxsOZoIU?node-id=129-929}{Sign in}
+  & \hyperlink{F02}{F02}. Username, password, the \textbf{Forgot password?} and
+  \textbf{Create account} links. Error messages when a field is empty, when the
+  username or password is wrong, and when an administrator has locked the account
+  (\hyperlink{F13}{F13}).\\
+  \hline
+  \href{https://www.figma.com/design/maCogjZs9eOOhfkxsOZoIU?node-id=129-929}{Register}
+  & \hyperlink{F01}{F01}. Username, full name, email, gender, date of birth and
+  address (both optional), password and confirmation. Every invalid field is marked
+  at once: username or email already used, invalid email or date of birth, password
+  shorter than 8 characters or not matching. The new account is signed in right
+  away.\\
+  \hline
+  \href{https://www.figma.com/design/maCogjZs9eOOhfkxsOZoIU?node-id=129-929}{Forgot password}
+  & \hyperlink{F04}{F04}. Enter the account's email; the system generates a random
+  password and sends it by email. \placeholder{how the email is sent in V2}\\
+  \hline
+  \href{https://www.figma.com/design/maCogjZs9eOOhfkxsOZoIU?node-id=129-930}{Chat}
+  & \hyperlink{F10}{F10}, \hyperlink{F11}{F11}, \hyperlink{F12}{F12} (group chat).
+  One list for private and group conversations, with a name filter, an online dot
+  and a lock icon for encrypted groups. My last message shows \textbf{Sent} when the
+  server has it (group messages), \textbf{Waiting} when the recipient is offline and
+  \textbf{Delivered} when the recipient has it: at once if they are online, or when
+  they sign in again. The status is derived from \texttt{Message.deliveredAt}.
+  Select one or more messages to \textbf{Delete for me} or \textbf{Report spam} (only
+  one received message not reported yet, with a reason); \textbf{Clear history}
+  clears the whole history for the current user only. \textbf{Search in chat} and
+  \textbf{Search all messages} search one or all conversations and jump to the
+  message. \textbf{Suggest} and \textbf{Improve} call the AI assistant to suggest or
+  rewrite a message; both are refused in encrypted groups because the assistant may
+  not read encrypted content. A chat with someone I blocked, someone who blocked me,
+  or an account locked by an administrator (\hyperlink{F13}{F13}) shows a
+  \textbf{Blocked} or \textbf{Locked} label and replaces the message box with an
+  explanation.\\
+  \hline
+  \href{https://www.figma.com/design/maCogjZs9eOOhfkxsOZoIU?node-id=129-931}{Group}
+  & \hyperlink{F12}{F12}. Group list with a name and role filter.
+  \textbf{Create group} needs a group name and at least one other username.
+  A group always has at least two people, so a member cannot be removed when only two
+  are left. The group detail has \textbf{Rename}, \textbf{Add member},
+  \textbf{Open chat} and the member table. \textbf{Make admin}, \textbf{Remove} and the
+  \textbf{Encrypted group} toggle work only for group admins; for other members they
+  are disabled with an explanation. A member whose account is locked carries the
+  \textbf{Locked} label: a group admin can only \textbf{Remove} them, not
+  \textbf{Make admin} them or add the account again. A removed member is recorded with
+  \texttt{leftAt}, so their earlier messages stay in the history.\\
+  \hline
+  \href{https://www.figma.com/design/maCogjZs9eOOhfkxsOZoIU?node-id=129-932}{Friend}
+  & \hyperlink{F06}{F06}--\hyperlink{F09}{F09}. \textbf{Friends} tab: name filter,
+  online/offline status, \textbf{Chat}, \textbf{Unfriend}, \textbf{Block}.
+  \textbf{Online} tab: online friends, select several people to create a group.
+  \textbf{Requests} tab: accept or decline received requests, see sent requests.
+  \textbf{Find people} tab: search by name or username, never showing people who
+  blocked you; actions depend on the relationship (\textbf{Add friend},
+  \textbf{Accept}, \textbf{Chat}, \textbf{Create group}, \textbf{Block}). A blocked
+  person cannot send a friend request. A locked account carries the \textbf{Locked}
+  label and accepts no actions: a locked friend only has \textbf{Unfriend}, a request
+  from a locked account only has \textbf{Decline}, and \textbf{Find people} shows no
+  buttons for it.\\
+  \hline
+  \href{https://www.figma.com/design/maCogjZs9eOOhfkxsOZoIU?node-id=129-933}{Account}
+  & \hyperlink{F03}{F03}, \hyperlink{F05}{F05}. Profile card; \textbf{Edit profile}
+  updates the full name, email, gender, date of birth and address; the username cannot
+  be changed. \textbf{Change password} asks for the current password, the new password
+  and its confirmation. \textbf{Sign Out} in the sidebar returns to the sign-in
+  screen.\\
+  \hline
+\end{longtable}
+\endgroup
+

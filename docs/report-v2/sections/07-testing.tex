@@ -1,0 +1,86 @@
+\section{Testing}
+\label{sec:testing}
+
+\subsection{How the tests run}
+
+All tests use JUnit 5 and run with one command from the project folder:
+
+\begin{verbatim}
+mvnw.cmd verify
+\end{verbatim}
+
+The server tests that need a database run on a separate test database (its name
+must contain \texttt{test}). Each test class wipes it and loads
+\texttt{create\_database.sql} and \texttt{sample\_data.sql} again, so every test
+starts from the same known data. The address and password of the test database are
+given in two environment variables; without them those tests are skipped, and the
+team checks that the number of skipped tests is 0 before calling server code
+tested. A Git hook runs the build and tests before each commit.
+
+\subsection{What is tested}
+
+\begin{center}
+\small
+\captionof{table}{Automated tests by module (at the time of writing)}
+\label{tab:tests}
+\begin{tabularx}{\textwidth}{|L{2.6cm}|C{1.4cm}|Y|}
+  \hline
+  \textbf{Module} & \textbf{Tests} & \textbf{What they check}\\
+  \hline
+  \texttt{common} & 23 &
+    \texttt{RpcClient} against a fake server: a result, an error, an event, a
+    dropped connection, a timeout. \texttt{Wire}: many messages on one connection
+    still arrive; one message over the size or object limit, or a class from
+    outside the project, is refused.\\
+  \hline
+  \texttt{server} & 120 &
+    Network: a call without sign-in gets \texttt{NOT\_SIGNED\_IN}, a call with the
+    wrong role gets \texttt{FORBIDDEN}, events reach the right sessions, a lock
+    closes the user's sessions, a full round trip over a real socket.
+    Services on the real test database: every \texttt{AdminService} method,
+    including duplicate usernames and emails, soft delete, lock with its log entry,
+    and every count and chart compared with numbers known from the sample data.
+    \texttt{PasswordHasher} accepts the hashes in the sample data;
+    \texttt{SignInGuard}: the fifth wrong try blocks only that address, the block
+    ends after 15 minutes, and a right password resets the count.\\
+  \hline
+  \texttt{admin-client} & 64 &
+    Every screen on the in-memory \texttt{PreviewAdminService}: navigation, column
+    names, filters, add and edit forms with field errors, lock and unlock shared by
+    all screens, the year picker, and replies that arrive late.\\
+  \hline
+  \texttt{user-client} & 25 & \placeholder{what the User tests check}\\
+  \hline
+  \textbf{Total} & \textbf{232} & \\
+  \hline
+\end{tabularx}
+\end{center}
+
+\placeholder{update the numbers from the final \texttt{mvnw.cmd verify} run (Tests run,
+Failures, Errors, Skipped).}
+
+\subsection{Manual tests}
+
+Besides the automated tests, both members ran the applications against the server
+and checked:
+
+\begin{itemize}
+  \item The server stops: the application shows a message and returns to the sign-in
+    page; the window does not freeze.
+  \item An administrator locks an account that is signed in: that user is signed out
+    at once.
+  \item Vietnamese text, emoji, HTML-like text and very long input are shown as typed
+    or refused with a field message.
+  \item Two user applications chat in real time. \placeholder{result}
+  \item \placeholder{other manual checks of the User subsystem}
+\end{itemize}
+
+\subsection{Known limits}
+
+\begin{itemize}
+  \item Wrong sign-in tries are counted per IP address, so applications on one
+    computer share the count (Section~\ref{subsubsec:server}).
+  \item After an administrator sets a new password, the user cannot read older
+    encrypted group messages \placeholder{unless \ldots}.
+  \item \placeholder{other known limits}
+\end{itemize}

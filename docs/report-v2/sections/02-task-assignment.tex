@@ -1,0 +1,214 @@
+\section{Task assignment}
+
+\subsection{Task plan}
+\label{subsec:task-plan}
+
+The Version 2 plan has four parts: the shared contract, the base, the features of
+each subsystem, and the release. Codes \texttt{T0}--\texttt{T13} are Châu Vũ Trung's
+tasks and \texttt{H0}--\texttt{H12} are Nguyễn Sơn Hải's. They are new codes for
+Version 2 and are not the two-digit task codes of the Version 1 report.
+Function codes \texttt{F01}--\texttt{F21} are the same as in Version 1; the full
+list with the status of each function is in Section~\ref{sec:feature-coverage}.
+
+\newcommand{\task}[1]{\hypertarget{task-#1}{\texttt{#1}}}
+\newcommand{\tref}[1]{\hyperlink{task-#1}{#1}}
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|C{1cm}|L{\dimexpr\textwidth-6.6cm-8\tabcolsep-5\arrayrulewidth\relax}|L{3.2cm}|C{2.4cm}|}
+  \caption{Task plan for Version 2}
+  \label{tab:task-plan}\\
+  \hline
+  \textbf{Code} & \textbf{Task} & \textbf{Owner} & \textbf{Functions}\\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{Code} & \textbf{Task} & \textbf{Owner} & \textbf{Functions}\\
+  \hline
+  \endhead
+  \multicolumn{4}{|l|}{\textbf{Part 0 -- Shared contract}}\\
+  \hline
+  \task{T0} & Housekeeping: clean \texttt{main}, publish the V2 plan and task lists. & Châu Vũ Trung & Shared\\
+  \hline
+  \task{T1} & Shared contract in \texttt{common}: \texttt{ServiceException}, \texttt{Call},
+    \texttt{Reply}, \texttt{ServerEvent}, \texttt{@Anonymous}; configuration example. & Châu Vũ Trung & Shared\\
+  \hline
+  \task{H0} & Set up the database and the build on the member's machine. & Nguyễn Sơn Hải & Shared\\
+  \hline
+  \task{H1} & Make the User interface depend on a \texttt{UserService} interface. & Nguyễn Sơn Hải & F01--F12\\
+  \hline
+  \multicolumn{4}{|l|}{\textbf{Part 1 -- Base}}\\
+  \hline
+  \task{T2} & \texttt{RpcClient} and \texttt{ClientConfig}: proxy calls, reader thread, timeout, events. & Châu Vũ Trung & Shared\\
+  \hline
+  \task{T3} & Server base: TCP server, dispatcher, sessions, role checks, \texttt{EventHub}, input filter. & Châu Vũ Trung & Shared\\
+  \hline
+  \task{T4} & Data base: transactions, password hashing, \texttt{AccountDao}, database test base. & Châu Vũ Trung & Shared\\
+  \hline
+  \task{T5} & Admin sign-in end to end. & Châu Vũ Trung & F13\\
+  \hline
+  \task{H2} & User client ready for the network: background calls, event handling, lost connection. & Nguyễn Sơn Hải & F01--F12\\
+  \hline
+  \task{H3} & Mail and LLM classes on the server. & Nguyễn Sơn Hải & F04, F11\\
+  \hline
+  \multicolumn{4}{|l|}{\textbf{Part 2 -- Features}}\\
+  \hline
+  \task{T6} & Users: list, add, edit, delete, lock/unlock, password, sign-in history, friends. & Châu Vũ Trung & F13\\
+  \hline
+  \task{T7} & Account History: sign-ins and new accounts. & Châu Vũ Trung & F14, F17\\
+  \hline
+  \task{T8} & Chat Groups: list, members, group admins, activity. & Châu Vũ Trung & F15\\
+  \hline
+  \task{T9} & Spam Reports: list, sort, filter, lock from a report. & Châu Vũ Trung & F16\\
+  \hline
+  \task{H4} & Account: register, profile, change password, sign-in records. & Nguyễn Sơn Hải & F01--F03, F05\\
+  \hline
+  \task{H5} & Friends: list, requests, unfriend, block, find people, online status. & Nguyễn Sơn Hải & F06--F09\\
+  \hline
+  \task{H6} & Private chat: live and offline delivery, history, delete, search. & Nguyễn Sơn Hải & F11\\
+  \hline
+  \task{H7} & Group chat: create, rename, add, make admin, remove. & Nguyễn Sơn Hải & F12\\
+  \hline
+  \multicolumn{4}{|l|}{\textbf{Part 3 -- Analytics and hard features}}\\
+  \hline
+  \task{T10} & Analytics: registrations chart, friend counts, active users, active-users chart. & Châu Vũ Trung & F18--F21\\
+  \hline
+  \task{T11} & Release build: three jars and one configuration file in \texttt{release/}. & Châu Vũ Trung & Shared\\
+  \hline
+  \task{H8} & Password reset by email. & Nguyễn Sơn Hải & F04\\
+  \hline
+  \task{H9} & Spam report and the LLM assistant. & Nguyễn Sơn Hải & F10, F11\\
+  \hline
+  \task{H10} & Group encryption. & Nguyễn Sơn Hải & F12\\
+  \hline
+  \multicolumn{4}{|l|}{\textbf{Part 4 -- Ship}}\\
+  \hline
+  \task{T12} & Assemble the V2 report. & Châu Vũ Trung & Shared\\
+  \hline
+  \task{H11} & User parts of the report: design, user guide, screenshots. & Nguyễn Sơn Hải & F01--F12\\
+  \hline
+  \task{T13}, \task{H12} & Demo video, self-assessment, commit screenshots, final zip. & Both members & Shared\\
+  \hline
+\end{longtable}
+\endgroup
+
+\noindent\textbf{Cross-checks:} after each part, each member tests the other
+member's functions against the assignment and lists the bugs found.
+
+\clearpage
+\subsection{Results}
+\label{subsec:task-results}
+
+The table records the work actually done. The date is the day of the commit; the
+evidence links to the commit on GitHub.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|C{1.3cm}|L{2.3cm}|L{\dimexpr\textwidth-7.6cm-10\tabcolsep-6\arrayrulewidth\relax}|C{2cm}|L{2cm}|}
+  \caption{Task results}
+  \label{tab:task-results}\\
+  \hline
+  \textbf{Task} & \textbf{Done by} & \textbf{Work done} & \textbf{Date} & \textbf{Evidence}\\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{Task} & \textbf{Done by} & \textbf{Work done} & \textbf{Date} & \textbf{Evidence}\\
+  \hline
+  \endhead
+  \tref{T0} & Châu Vũ Trung & Cleaned \texttt{main}; added the V2 plan and task lists. & 02/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/cb77409}{\texttt{cb77409}}\\
+  \hline
+  \tref{T1} & Châu Vũ Trung & Shared contract in \texttt{common}. & 02/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/a4c0a03}{\texttt{a4c0a03}}\\
+  \hline
+  \tref{T2} & Châu Vũ Trung & \texttt{RpcClient}, \texttt{ClientConfig}, shared \texttt{Wire} rules. & 02/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/2043148}{\texttt{2043148}}\\
+  \hline
+  \tref{T3} & Châu Vũ Trung & TCP server, dispatcher with role checks, \texttt{EventHub}. & 02/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/f1cace5}{\texttt{f1cace5}}\\
+  \hline
+  \tref{T4} & Châu Vũ Trung & \texttt{Db.tx}, \texttt{PasswordHasher}, \texttt{AccountDao}, database test base;
+    server and network guide for the team. & 02/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/97f27fe}{\texttt{97f27fe}},
+    \href{https://github.com/nguyenshai/Project-java/commit/1b7b67b}{\texttt{1b7b67b}}\\
+  \hline
+  \tref{T5} & Châu Vũ Trung & \texttt{AdminService} contract; admin sign-in end to end. & 02/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/0c8d73b}{\texttt{0c8d73b}},
+    \href{https://github.com/nguyenshai/Project-java/commit/9713fa3}{\texttt{9713fa3}}\\
+  \hline
+  \tref{T6} & Châu Vũ Trung & Users (F13) on the server and the Users pages on \texttt{AdminService}. & 02/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/b03b2b9}{\texttt{b03b2b9}},
+    \href{https://github.com/nguyenshai/Project-java/commit/8b5f96e}{\texttt{8b5f96e}}\\
+  \hline
+  \tref{T7} & Châu Vũ Trung & Account History (F14, F17). & 02/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/4b5736a}{\texttt{4b5736a}}\\
+  \hline
+  \tref{T8} & Châu Vũ Trung & Chat Groups (F15); fixes found in review. & 03/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/0000acf}{\texttt{0000acf}},
+    \href{https://github.com/nguyenshai/Project-java/commit/b232163}{\texttt{b232163}}\\
+  \hline
+  \tref{T9} & Châu Vũ Trung & Spam Reports (F16). & 03/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/78bf75c}{\texttt{78bf75c}}\\
+  \hline
+  \tref{T10} & Châu Vũ Trung & Analytics (F18--F21). & 03/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/b74bc8f}{\texttt{b74bc8f}}\\
+  \hline
+  \tref{T3}, \tref{T6} & Châu Vũ Trung & Review fixes: size limits per message, sign-in limit
+    per IP address, time zone, table resize. & 03/12/2026 &
+    \href{https://github.com/nguyenshai/Project-java/commit/4c1eed4}{\texttt{4c1eed4}},
+    \href{https://github.com/nguyenshai/Project-java/commit/08dac6e}{\texttt{08dac6e}}\\
+  \hline
+  \tref{T11} & Châu Vũ Trung & \placeholder{release build} & \placeholder{date} & \placeholder{commit}\\
+  \hline
+  \tref{T12} & Châu Vũ Trung & \placeholder{V2 report assembled} & \placeholder{date} & \placeholder{commit}\\
+  \hline
+  \tref{H0}--\tref{H10} & Nguyễn Sơn Hải & \placeholder{one row per finished task, as above} &
+    \placeholder{date} & \placeholder{commit}\\
+  \hline
+  \tref{H11} & Nguyễn Sơn Hải & \placeholder{User parts of the report} & \placeholder{date} & \placeholder{commit}\\
+  \hline
+  \tref{T13}, \tref{H12} & Both members & \placeholder{demo video, self-assessment, commit screenshots, final zip} &
+    \placeholder{date} & \placeholder{evidence}\\
+  \hline
+\end{longtable}
+\endgroup
+
+\clearpage
+\subsection{Member contributions}
+\label{subsec:contributions}
+
+Contribution percentages are based on the actual workload, how complete and how
+good the work is, and participation in shared tasks. Both members agree on the
+content and the percentages before submitting the report, and the total is 100\%.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\captionof{table}{Member contributions in Version 2}
+\label{tab:contributions}
+\begin{tabularx}{\textwidth}{|C{0.7cm}|L{3cm}|C{2.1cm}|Y|C{2cm}|}
+  \hline
+  \textbf{No.} & \textbf{Full name} & \textbf{Student ID} &
+  \textbf{Actual contribution} & \textbf{Share}\\
+  \hline
+  \rule{0pt}{1.1cm}1 & Nguyễn Sơn Hải & 24127163 &
+  \placeholder{User subsystem F01--F12 on the server and in the client; mail, LLM,
+  group encryption; User parts of the report} & \placeholder{\%}\\
+  \hline
+  \rule{0pt}{1.1cm}2 & Châu Vũ Trung & 24127256 &
+  Shared network contract and \texttt{RpcClient}; the server base (TCP, sessions,
+  role checks, events, database access, security limits); Admin subsystem
+  F13--F21 on the server and in the client, with tests; release build; assembled
+  the report. & \placeholder{\%}\\
+  \hline
+  \multicolumn{4}{|r|}{\textbf{Total}} & \textbf{100\%}\\
+  \hline
+\end{tabularx}
+\end{center}
+
+The evidence is checked against the results in Section~\ref{subsec:task-results}
+and the commit history on GitHub; the number of commits is not the only criterion.
+AI assistance is declared in Section~\ref{sec:ai-usage} and does not change the
+shares, because each member reviewed and is responsible for their own results.

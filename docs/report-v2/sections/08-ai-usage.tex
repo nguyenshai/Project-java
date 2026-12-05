@@ -1,0 +1,96 @@
+\section{AI usage declaration}
+\label{sec:ai-usage}
+
+The team used AI tools as assistants in Version 2, as in Version 1. The assignment
+sets no policy on AI use~\cite{ref:assignment}; the team declares it so the grader
+can see which parts were assisted and how they were checked. Every result in this
+report and in the submission was reviewed, tested and accepted by the members, who
+are responsible for it and can explain it.
+
+\subsection{Tools used}
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\captionof{table}{AI tools used in Version 2}
+\label{tab:ai-tools}
+\begin{tabularx}{\textwidth}{|L{3.4cm}|L{3cm}|Y|}
+  \hline
+  \textbf{Tool} & \textbf{Used by} & \textbf{Main use}\\
+  \hline
+  Claude Code~\cite{ref:claude-code} &
+  Châu Vũ Trung &
+  Drafting and reviewing server, network and Admin code, writing tests, finding
+  bugs in review, and editing the report and project documents.\\
+  \hline
+  \placeholder{tool}~\cite{ref:copilot} &
+  Nguyễn Sơn Hải &
+  \placeholder{main use in V2}\\
+  \hline
+\end{tabularx}
+\end{center}
+
+\subsection{What the AI assisted with}
+
+The table follows the task codes in Section~\ref{subsec:task-plan}. The right-hand
+column lists the decisions and checks that stayed with the members.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{4pt}
+\captionof{table}{AI assistance by task}
+\label{tab:ai-by-task}
+\begin{tabularx}{\textwidth}{|C{1.8cm}|Y|Y|}
+  \hline
+  \textbf{Task} & \textbf{AI assisted with} & \textbf{Done or decided by the members}\\
+  \hline
+  \tref{T1}--\tref{T5} &
+  Drafting the network classes, the TCP server, the dispatcher and the database
+  access, with their tests. &
+  The protocol design (one connection, calls and events, error codes), the
+  choice of plain sockets and JDBC, and the security rules (role checks on the
+  server, allowed classes).\\
+  \hline
+  \tref{T6}--\tref{T10} &
+  Drafting the \texttt{AdminService} methods, the SQL for the lists and charts,
+  and the tests that compare them with the sample data; connecting the screens to
+  the service. &
+  What each screen shows, the one-year period rule, the soft delete, accepting or
+  rejecting each change after running it.\\
+  \hline
+  Review &
+  Reviewing the finished code and finding bugs, for example the size limit that
+  added up over a connection, and the sign-in limit a client could get around by
+  reconnecting. &
+  Deciding each fix: the limit per message, and the limit per IP address chosen
+  over a limit per username (Section~\ref{subsubsec:server}).\\
+  \hline
+  \tref{T12} &
+  Drafting this report from the code and the project documents, and checking it
+  against the assignment. &
+  The structure and content of the report, the contribution shares and the final
+  review.\\
+  \hline
+  \tref{H1}--\tref{H11} &
+  \placeholder{Nguyễn Sơn Hải} & \placeholder{Nguyễn Sơn Hải}\\
+  \hline
+\end{tabularx}
+\end{center}
+
+AI was not used to choose the scope, to set the contribution percentages, or to
+accept a task. The commit screenshots are taken by each member from the real Git
+history, and the demo video is recorded by the members.
+
+\subsection{How AI output was checked}
+
+\begin{itemize}
+  \item \textbf{Code:} every change is built and tested (\texttt{mvnw.cmd verify},
+    with the database tests not skipped) before it is committed, and the
+    applications are run against the real server.
+  \item \textbf{Database queries:} every count and chart is compared with numbers
+    worked out by hand from the sample data.
+  \item \textbf{Report:} each section is checked against the assignment, the code
+    and the running applications; every figure is a real screenshot.
+  \item \textbf{Acceptance:} a task assisted by AI is recorded as done only after
+    both members have reviewed and accepted it (Section~\ref{subsec:task-results}).
+\end{itemize}

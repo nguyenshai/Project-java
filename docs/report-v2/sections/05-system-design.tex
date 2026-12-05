@@ -1,0 +1,220 @@
+\section{System design}
+\label{sec:system-design}
+
+\subsection{System overview}
+\label{subsec:system-overview}
+
+The chat system is a client--server system: two Windows desktop applications, one
+for administrators and one for users, a Spring Boot server and a PostgreSQL
+database. Both applications are written in Java Swing and talk to the server over
+TCP sockets with Java object streams; there is no HTTP and no WebSocket. Only the
+server connects to the database. Swing, socket programming and JDBC follow the
+course material~\cite{ref:course-slides}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{images/System Overview.drawio.png}
+  \caption{Overall architecture of the chat system.}
+  \label{fig:system-architecture}
+\end{figure}
+
+\begingroup
+\small
+\begin{longtable}{|L{3.1cm}|L{4.2cm}|L{\dimexpr\textwidth-7.3cm-6\tabcolsep-4\arrayrulewidth\relax}|}
+  \caption{Technologies used in the system}
+  \label{tab:technologies}\\
+  \hline
+  \textbf{Component} & \textbf{Technology} & \textbf{Purpose}\\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{Component} & \textbf{Technology} & \textbf{Purpose}\\
+  \hline
+  \endhead
+  Language & Java 21~\cite{ref:java21} & The server and both applications\\
+  \hline
+  Interface & Java Swing & Administrator and user applications\\
+  \hline
+  Server framework & Spring Boot 3.5~\cite{ref:spring-boot}, without a web server &
+    Starts the server, builds and connects its parts, logging\\
+  \hline
+  Communication & TCP sockets, Java object streams & Calls, replies and pushed events\\
+  \hline
+  Database & PostgreSQL 17~\cite{ref:postgresql} & All system data\\
+  \hline
+  Data access & JDBC, PostgreSQL JDBC Driver~\cite{ref:pgjdbc} & SQL from the server only; no ORM\\
+  \hline
+  Build & Maven (wrapper included) & Four modules, tests, release jars\\
+  \hline
+  Testing & JUnit 5 & Unit, interface and database tests\\
+  \hline
+  Mail, LLM & \placeholder{library and service used} & Password reset email (F04), message assistant (F11h)\\
+  \hline
+  Source control & Git and GitHub & Branches per member, commit checks\\
+  \hline
+\end{longtable}
+\endgroup
+
+\subsection{Modules}
+\label{subsec:modules}
+
+The code is one Maven project with four modules. The three programs depend only on
+\texttt{common}; the applications never depend on the server and never see the
+database.
+
+\begin{center}
+\small
+\captionof{table}{Modules of the project}
+\label{tab:modules}
+\begin{tabularx}{\textwidth}{|L{2.6cm}|L{2.6cm}|Y|}
+  \hline
+  \textbf{Module} & \textbf{Package} & \textbf{Content}\\
+  \hline
+  \texttt{common} & \texttt{chatapp.common} &
+    The contract shared by all programs: service interfaces (\texttt{AdminService},
+    \texttt{UserService}), data records (\texttt{dto}), enums, and the network
+    classes (\texttt{RpcClient}, \texttt{Call}, \texttt{Reply},
+    \texttt{ServerEvent}, \texttt{Wire}, \texttt{ClientConfig}).\\
+  \hline
+  \texttt{server} & \texttt{chatapp.server} &
+    TCP server, sessions and events (\texttt{network}); rules and transactions
+    (\texttt{service}); SQL (\texttt{dao}); server-only records (\texttt{model});
+    configuration (\texttt{config}).\\
+  \hline
+  \texttt{admin-client} & \texttt{chatapp.admin} &
+    The administrator application (\texttt{ui}) and its connection
+    (\texttt{network/AdminClient}).\\
+  \hline
+  \texttt{user-client} & \texttt{chatapp.user} &
+    The user application. \placeholder{network package of the User client}\\
+  \hline
+\end{tabularx}
+\end{center}
+
+\subsection{Communication protocol}
+\label{subsec:protocol}
+
+A client opens one TCP connection after start-up and keeps it until it closes. Three
+kinds of objects travel on it:
+
+\begin{itemize}
+  \item \textbf{\texttt{Call}} (client $\rightarrow$ server): an id, the service
+    name, the method name and the arguments.
+  \item \textbf{\texttt{Reply}} (server $\rightarrow$ client): the same id, and
+    either the result or a \texttt{ServiceException}.
+  \item \textbf{\texttt{ServerEvent}} (server $\rightarrow$ client, at any time): a
+    type and the id of what changed. Types: \texttt{MESSAGE}, \texttt{DELIVERY},
+    \texttt{FRIENDS}, \texttt{GROUP}, \texttt{PRESENCE}, \texttt{ACCOUNT\_LOCKED},
+    \texttt{ACCOUNT\_DELETED}, and \texttt{DISCONNECTED} (made by the client when
+    the connection is gone).
+\end{itemize}
+
+On the client, \texttt{RpcClient.service(AdminService.class)} returns a proxy
+object: calling one of its methods sends a \texttt{Call} and waits for the matching
+\texttt{Reply} (at most 10 seconds). A reader thread receives replies and events.
+On the server, the \texttt{Dispatcher} finds the method by service and method name,
+checks the session, runs the method and sends the reply. The calls of one
+connection run one after another.
+
+\begin{figure}[htbp]
+\centering
+\small
+\begin{tikzpicture}[
+    box/.style={draw,rounded corners,minimum height=0.9cm,minimum width=2.6cm,align=center,fill=blue!5},
+    arr/.style={->,>=stealth,thick}]
+  \node[box] (ui) at (0,0) {Swing screen};
+  \node[box] (bg) at (0,-1.6) {Background\\thread};
+  \node[box] (rpc) at (0,-3.2) {\texttt{RpcClient}\\proxy};
+  \node[box] (tcp) at (5,-3.2) {\texttt{TcpServer}};
+  \node[box] (dis) at (5,-1.6) {\texttt{Dispatcher}\\session + role check};
+  \node[box] (svc) at (10,-1.6) {Service\\(rules, \texttt{Db.tx})};
+  \node[box] (dao) at (10,-3.2) {DAO (SQL)};
+  \node[box] (db) at (10,-4.8) {PostgreSQL};
+  \draw[arr] (ui) -- (bg);
+  \draw[arr] (bg) -- (rpc);
+  \draw[arr] (rpc) -- node[below]{\texttt{Call}} (tcp);
+  \draw[arr] (tcp) -- (dis);
+  \draw[arr] (dis) -- (svc);
+  \draw[arr] (svc) -- (dao);
+  \draw[arr] (dao) -- (db);
+  \draw[arr,dashed] (dis.north west) to[bend right=25] node[above]{\texttt{Reply}} (ui.east);
+\end{tikzpicture}
+\caption{The path of one call. The reply returns along the same connection and is
+shown on the Swing thread.}
+\label{fig:call-path}
+\end{figure}
+
+\begin{center}
+\small
+\captionof{table}{Error codes of \texttt{ServiceException}}
+\label{tab:error-codes}
+\begin{tabularx}{\textwidth}{|L{3.2cm}|Y|L{4cm}|}
+  \hline
+  \textbf{Code} & \textbf{Meaning} & \textbf{What the application does}\\
+  \hline
+  \texttt{RULE} & A business rule or input check failed; may carry a message per field. & Shows the message next to the field.\\
+  \hline
+  \texttt{ACCOUNT\_LOCKED} & The account is locked. & Shows the locked-account message.\\
+  \hline
+  \texttt{NOT\_SIGNED\_IN} & The call needs a signed-in session. & Returns to the sign-in page.\\
+  \hline
+  \texttt{FORBIDDEN} & Wrong role, or the method does not exist. & Treated as a bug.\\
+  \hline
+  \texttt{CONNECTION} & Cannot connect, timed out, or the connection dropped. & ``Cannot reach the server.''\\
+  \hline
+  \texttt{SERVER} & An unexpected error; the detail is only in the server log. & ``Something went wrong.''\\
+  \hline
+\end{tabularx}
+\end{center}
+
+\noindent\textbf{Rules for the wire.} Only classes from \texttt{chatapp} and basic
+Java types may be sent; data records are immutable Java records; ids are numbers
+(never names or list positions); method names are unique in an interface (the server
+refuses to start otherwise); each message is limited in size
+(Section~\ref{sec:highlights}).
+
+\subsection{Configuration}
+\label{subsec:configuration}
+
+All three programs read one file, \texttt{chatapp.properties}, from the folder they
+are started in (or from the path given with \texttt{-Dchatapp.config=<file>}).
+
+\begin{center}
+\small
+\captionof{table}{Keys of \texttt{chatapp.properties}}
+\label{tab:config-keys}
+\begin{tabularx}{\textwidth}{|L{3.4cm}|L{2.2cm}|Y|}
+  \hline
+  \textbf{Key} & \textbf{Read by} & \textbf{Meaning (default)}\\
+  \hline
+  \texttt{server.host}, \texttt{server.port} & All & Where the server listens (\texttt{localhost}, \texttt{5555}).\\
+  \hline
+  \texttt{db.url}, \texttt{db.user}, \texttt{db.password} & Server &
+    The database (\texttt{jdbc:postgresql://localhost:5433/chatapp}, \texttt{postgres}, no default password).\\
+  \hline
+  \texttt{mail.host}, \texttt{mail.port}, \texttt{mail.user}, \texttt{mail.password} & Server &
+    The mail server for the password reset (F04). Empty: the reset answers ``not
+    configured'' and the rest of the system still works.\\
+  \hline
+  \texttt{llm.url}, \texttt{llm.model}, \texttt{llm.api-key} & Server &
+    The LLM service for the chat assistant (F11h). Empty: as above.\\
+  \hline
+\end{tabularx}
+\end{center}
+
+The file in the repository is \texttt{chatapp.properties.example}; the real file is
+ignored by Git so passwords and keys are never committed.
+
+\subsection{Component design}
+\label{subsec:component-design}
+
+\input{sections/05-01-admin-application}
+
+\clearpage
+\input{sections/05-02-user-application}
+
+\clearpage
+\input{sections/05-03-server}
+
+\clearpage
+\input{sections/05-04-database}

@@ -1,22 +1,32 @@
 package chatapp.admin.ui.login;
 
+import chatapp.admin.network.AdminClient.Authenticator;
 import chatapp.admin.ui.shared.Ui;
+import chatapp.common.ServiceException;
+import chatapp.common.dto.admin.AdminProfile;
 import javax.swing.*;
 import java.awt.*;
 import java.util.Arrays;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 /**
  * Sign-in page of the Admin client, separate from the User client's login.
- * The V1 preview only checks that both fields are filled; the server will verify
- * the credentials and that the account has the ADMIN system role.
+ * Empty fields are refused here; the server checks the credentials and the ADMIN role. The call runs off the
+ * Swing thread, and the button stays disabled until the server has answered.
  */
 public final class AdminLogin extends JPanel {
     private final JTextField username = Ui.field("Enter your username", 22);
     private final JPasswordField password = Ui.password("Enter your password", 22);
     private final JLabel error = Ui.muted(" ");
+    private final Authenticator authenticator;
+    private final Consumer<AdminProfile> onSignedIn;
+    private final JButton signInButton;
 
-    public AdminLogin(Runnable onSignIn) {
+    public AdminLogin(Authenticator authenticator, Consumer<AdminProfile> onSignedIn) {
         super(new GridBagLayout());
+        this.authenticator = authenticator;
+        this.onSignedIn = onSignedIn;
         setBackground(Ui.CANVAS);
 
         JPanel card = Ui.card(new BorderLayout(0, 18));
@@ -49,11 +59,11 @@ public final class AdminLogin extends JPanel {
         fields.add(error);
         card.add(fields);
 
-        JButton signIn = Ui.button("Sign in", Ui.BLUE, Color.WHITE, () -> submit(onSignIn));
-        signIn.setPreferredSize(new Dimension(0, 40));
-        card.add(signIn, BorderLayout.SOUTH);
-        username.addActionListener(e -> submit(onSignIn));
-        password.addActionListener(e -> submit(onSignIn));
+        signInButton = Ui.button("Sign in", Ui.BLUE, Color.WHITE, this::submit);
+        signInButton.setPreferredSize(new Dimension(0, 40));
+        card.add(signInButton, BorderLayout.SOUTH);
+        username.addActionListener(e -> submit());
+        password.addActionListener(e -> submit());
 
         card.setPreferredSize(new Dimension(400, card.getPreferredSize().height));
         add(card);
@@ -64,20 +74,49 @@ public final class AdminLogin extends JPanel {
         username.setText("");
         password.setText("");
         error.setText(" ");
+        signInButton.setEnabled(true);
     }
 
-    private void submit(Runnable onSignIn) {
-        char[] secret = password.getPassword();
-        try {
-            if (username.getText().isBlank() || secret.length == 0) {
-                error.setText("Enter your username and password.");
-                return;
-            }
-        } finally {
-            Arrays.fill(secret, '\0');
+    /** Shows a message under the password field, for example after the connection was lost. */
+    public void showMessage(String message) {
+        error.setText(message);
+    }
+
+    private void submit() {
+        if (!signInButton.isEnabled()) {
+            return; // a sign-in is already waiting for the server
         }
-        reset();
-        onSignIn.run();
+        char[] secret = password.getPassword();
+        String name = username.getText().strip();
+        String pass = new String(secret);
+        Arrays.fill(secret, '\0');
+        if (name.isEmpty() || pass.isEmpty()) {
+            error.setText("Enter your username and password.");
+            return;
+        }
+        signInButton.setEnabled(false);
+        error.setText("Signing in...");
+        new SwingWorker<AdminProfile, Void>() {
+            @Override protected AdminProfile doInBackground() {
+                return authenticator.signIn(name, pass);
+            }
+
+            @Override protected void done() {
+                try {
+                    AdminProfile profile = get();
+                    reset();
+                    onSignedIn.accept(profile);
+                } catch (ExecutionException e) {
+                    error.setText(e.getCause() instanceof ServiceException se ? se.getMessage()
+                        : "Something went wrong. Try again.");
+                    password.setText("");
+                    signInButton.setEnabled(true);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    signInButton.setEnabled(true);
+                }
+            }
+        }.execute();
     }
 
     private static JPanel labeled(String title, JComponent field) {
