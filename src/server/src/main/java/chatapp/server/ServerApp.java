@@ -1,10 +1,12 @@
 package chatapp.server;
 
 import chatapp.common.service.AdminService;
+import chatapp.common.service.UserService;
 import chatapp.server.config.ServerConfig;
 import chatapp.server.network.Role;
 import chatapp.server.service.AdminServiceImpl;
 import chatapp.server.service.SignInGuard;
+import chatapp.server.service.user.UserServiceImpl;
 import chatapp.server.dao.AccountDao;
 import chatapp.server.dao.Db;
 import chatapp.server.network.Dispatcher;
@@ -62,8 +64,8 @@ public class ServerApp {
         ServiceRegistry registry = new ServiceRegistry();
         registry.register(AdminService.class, Role.ADMIN,
                 session -> new AdminServiceImpl(session, db, accounts, hub, guard));
-        // Hai's UserService goes next to it:
-        // registry.register(UserService.class, Role.USER, session -> new UserServiceImpl(session, db, accounts, hub, guard));
+        registry.register(UserService.class, Role.USER,
+                session -> new UserServiceImpl(session, db, accounts, hub, guard));
         return registry;
     }
 
