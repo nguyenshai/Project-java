@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * The User service for one connection. A thin facade: the rules live in the helper classes of this package
- * ({@link AccountOps} for sign in, sign out and "who am I"). Everything else is still a stub.
+ * ({@link AccountOps} for sign in, sign out, "who am I", register, profile and password). Everything else is still a stub.
  */
 public final class UserServiceImpl implements UserService {
 
@@ -59,6 +59,22 @@ public final class UserServiceImpl implements UserService {
     }
 
     @Override
+    public Account register(String username, String fullName, String email, String address,
+                            String birthDate, String gender, String password, String confirm) {
+        return account.register(username, fullName, email, address, birthDate, gender, password, confirm);
+    }
+
+    @Override
+    public Account updateProfile(String fullName, String email, String address, String birthDate, String gender) {
+        return account.updateProfile(fullName, email, address, birthDate, gender);
+    }
+
+    @Override
+    public void changePassword(String current, String password, String confirm) {
+        account.changePassword(current, password, confirm);
+    }
+
+    @Override
     public LocalDate today() {
         return LocalDate.now(Times.ZONE);
     }
@@ -80,12 +96,7 @@ public final class UserServiceImpl implements UserService {
     @Override public List<String> suggest(long chatId) { return List.of(); }
     @Override public List<Group> groups(String query) { return List.of(); }
 
-    @Override public Account register(String username, String fullName, String email, String address,
-                                      String birthDate, String gender, String password, String confirm) { throw notYet(); }
     @Override public String resetPassword(String email) { throw notYet(); }
-    @Override public Account updateProfile(String fullName, String email, String address, String birthDate,
-                                           String gender) { throw notYet(); }
-    @Override public void changePassword(String current, String password, String confirm) { throw notYet(); }
     @Override public void accept(long requestId) { throw notYet(); }
     @Override public void acceptFrom(long personId) { throw notYet(); }
     @Override public void decline(long requestId) { throw notYet(); }
