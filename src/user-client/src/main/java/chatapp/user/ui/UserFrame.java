@@ -23,17 +23,24 @@ import java.util.function.Consumer;
 /**
  * Window of the User client: the pre-login flow (Login, Register, Forgot password) and, after
  * sign-in, the workspace with the sidebar pages Chat, Group, Friend and Account. One
- * {@link PreviewServer} lives as long as the window, so an account registered here can sign in again.
+ * The service is given by the caller: the real server through a reconnecting link, or, with no argument, one
+ * {@link PreviewServer} that lives as long as the window, so an account registered here can sign in again.
  */
 public final class UserFrame extends JFrame implements ServerEvents {
     private final CardLayout cards = new CardLayout();
     private final JPanel root = new JPanel(cards);
-    private final UserService server = new PreviewServer();
+    private final UserService server;
     private final Auth auth;
     private volatile Workspace workspace;
 
+    /** The preview: sample data in memory, no server. */
     public UserFrame() {
+        this(new PreviewServer());
+    }
+
+    public UserFrame(UserService server) {
         super("ChatApp");
+        this.server = server;
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         Ui.install();
         auth = new Auth(server, this::showWorkspace);
