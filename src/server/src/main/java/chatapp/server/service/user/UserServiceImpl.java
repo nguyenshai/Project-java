@@ -14,6 +14,7 @@ import chatapp.server.dao.AccountDao;
 import chatapp.server.dao.Db;
 import chatapp.server.dao.Times;
 import chatapp.server.network.EventHub;
+import chatapp.server.network.Role;
 import chatapp.server.network.Session;
 import chatapp.server.service.SignInGuard;
 
@@ -29,7 +30,9 @@ public final class UserServiceImpl implements UserService {
 
     private static final long FAILURE_DELAY_MS = 300;
 
+    private final Session session;
     private final AccountOps account;
+    private final FriendOps friends;
 
     /** {@code guard} is shared by every connection, so wrong tries are counted per IP address, not per connection. */
     public UserServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard) {
@@ -38,19 +41,28 @@ public final class UserServiceImpl implements UserService {
 
     /** For tests: no delay after a wrong try. */
     UserServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard, long failureDelayMs) {
+        this.session = session;
         this.account = new AccountOps(session, db, accounts, guard, failureDelayMs);
+        this.friends = new FriendOps(session, db, hub);
     }
 
     // ---- Account (F02): the rules live in AccountOps ----
 
     @Override
     public Account signIn(String username, String password) {
-        return account.signIn(username, password);
+        Account signedIn = account.signIn(username, password);
+        friends.presenceChanged(signedIn.id());
+        return signedIn;
     }
 
     @Override
     public void signOut() {
+        boolean wasUser = session.isSignedIn() && session.role() == Role.USER;
+        long id = session.accountId();
         account.signOut();
+        if (wasUser) {
+            friends.presenceChanged(id);
+        }
     }
 
     @Override
@@ -61,7 +73,9 @@ public final class UserServiceImpl implements UserService {
     @Override
     public Account register(String username, String fullName, String email, String address,
                             String birthDate, String gender, String password, String confirm) {
-        return account.register(username, fullName, email, address, birthDate, gender, password, confirm);
+        Account created = account.register(username, fullName, email, address, birthDate, gender, password, confirm);
+        friends.presenceChanged(created.id());
+        return created;
     }
 
     @Override
@@ -74,6 +88,20 @@ public final class UserServiceImpl implements UserService {
         account.changePassword(current, password, confirm);
     }
 
+    // ---- Friends (F06-F09): the rules live in FriendOps ----
+
+    @Override public List<Person> friends(String query) { return friends.friends(query); }
+    @Override public List<Person> online(String query) { return friends.online(query); }
+    @Override public List<Request> requests(String query) { return friends.requests(query); }
+    @Override public List<Request> sent() { return friends.sent(); }
+    @Override public List<Person> findPeople(String query) { return friends.findPeople(query); }
+    @Override public void accept(long requestId) { friends.accept(requestId); }
+    @Override public void acceptFrom(long personId) { friends.acceptFrom(personId); }
+    @Override public void decline(long requestId) { friends.decline(requestId); }
+    @Override public void unfriend(long personId) { friends.unfriend(personId); }
+    @Override public void block(long personId) { friends.block(personId); }
+    @Override public void sendRequest(long personId) { friends.sendRequest(personId); }
+
     @Override
     public LocalDate today() {
         return LocalDate.now(Times.ZONE);
@@ -84,11 +112,6 @@ public final class UserServiceImpl implements UserService {
     // Delete each stub as its real method is written.
     // ======================================================================================================
 
-    @Override public List<Person> friends(String query) { return List.of(); }
-    @Override public List<Person> online(String query) { return List.of(); }
-    @Override public List<Request> requests(String query) { return List.of(); }
-    @Override public List<Request> sent() { return List.of(); }
-    @Override public List<Person> findPeople(String query) { return List.of(); }
     @Override public List<Chat> chats(String query) { return List.of(); }
     @Override public List<Message> messages(long chatId) { return List.of(); }
     @Override public List<SearchHit> search(long chatId, String query) { return List.of(); }
@@ -97,12 +120,6 @@ public final class UserServiceImpl implements UserService {
     @Override public List<Group> groups(String query) { return List.of(); }
 
     @Override public String resetPassword(String email) { throw notYet(); }
-    @Override public void accept(long requestId) { throw notYet(); }
-    @Override public void acceptFrom(long personId) { throw notYet(); }
-    @Override public void decline(long requestId) { throw notYet(); }
-    @Override public void unfriend(long personId) { throw notYet(); }
-    @Override public void block(long personId) { throw notYet(); }
-    @Override public void sendRequest(long personId) { throw notYet(); }
     @Override public Chat chat(long chatId) { throw notYet(); }
     @Override public Chat chatWith(long personId) { throw notYet(); }
     @Override public Message send(long chatId, String text) { throw notYet(); }

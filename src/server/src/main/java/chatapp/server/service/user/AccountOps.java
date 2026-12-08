@@ -217,8 +217,12 @@ final class AccountOps {
 
     // ------------------------------------------------------------------ helpers
 
-    /** The signed-in User's id; anything else is refused. */
     private long requireUser() {
+        return requireUser(session);
+    }
+
+    /** The signed-in User's id; anything else is refused. Shared by every part of the User service. */
+    static long requireUser(Session session) {
         if (!session.isSignedIn()) {
             throw notSignedIn();
         }
