@@ -50,10 +50,17 @@ final class ChatExtras {
     }
 
     void report(long id, String reason) {
+        report(null, id, reason, null);
+    }
+
+    void report(Long conversation, long id, String reason, String plainText) {
         long me = AccountOps.requireUser(session);
         db.tx(c -> {
             var message = history.visibleMessage(c, me, id)
                     .orElseThrow(() -> new ServiceException(ChatOps.NOT_IN_CHAT));
+            if (conversation != null && conversation != message.conversationId()) {
+                throw new ServiceException(ChatOps.NOT_IN_CHAT);
+            }
             if (message.senderId() == me) {
                 throw new ServiceException("You can only report messages from other people.");
             }
@@ -63,10 +70,12 @@ final class ChatExtras {
             if (reason.indexOf(0) >= 0 || reason.length() > 2_000) {
                 throw new ServiceException("Use a reason of at most 2000 characters without control characters.");
             }
-            if (message.keyVersion() != null) {
+            if (message.keyVersion() != null && (conversation == null || plainText == null || plainText.isBlank()
+                    || plainText.indexOf(0) >= 0 || plainText.codePointCount(0, plainText.length()) > ChatOps.MAX_MESSAGE)) {
                 throw new ServiceException("This message must be decrypted before it can be reported.");
             }
-            if (!reports.add(c, me, message.senderId(), id, reason.strip(), null)) {
+            String reportedContent = message.keyVersion() == null ? null : plainText;
+            if (!reports.add(c, me, message.senderId(), id, reason.strip(), reportedContent)) {
                 throw new ServiceException("You already reported this message.");
             }
             return null;

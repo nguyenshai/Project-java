@@ -2,6 +2,9 @@ package chatapp.server.service.user;
 
 import chatapp.common.ServiceException;
 import chatapp.common.ServiceException.Code;
+import chatapp.common.dto.user.Encryption.GroupKeys;
+import chatapp.common.dto.user.Encryption.MemberKey;
+import chatapp.common.dto.user.Encryption.WrappedKey;
 import chatapp.common.dto.user.Views.Group;
 import chatapp.common.dto.user.Views.Member;
 import chatapp.common.enums.GroupEventKind;
@@ -39,14 +42,16 @@ final class GroupOps {
     private final Db db;
     private final EventHub hub;
     private final AccountDao accounts;
+    private final EncryptionOps keys;
     private final GroupDao dao = new GroupDao();
     private final FriendDao friends = new FriendDao();
 
-    GroupOps(Session session, Db db, EventHub hub, AccountDao accounts) {
+    GroupOps(Session session, Db db, EventHub hub, AccountDao accounts, EncryptionOps keys) {
         this.session = session;
         this.db = db;
         this.hub = hub;
         this.accounts = accounts;
+        this.keys = keys;
     }
 
     List<Group> groups(String query) {
@@ -117,14 +122,24 @@ final class GroupOps {
         });
     }
 
-    Group add(long id, String username) {
+    Group add(long id, String username, Integer version, WrappedKey share) {
         return change(id, "Only group admins can add members.", (c, me, row) -> {
             Account account = target(c, username);
             if (dao.members(c, id).stream().anyMatch(member -> member.id() == account.id())) {
                 throw new ServiceException("@" + account.username() + " is already a member.");
             }
             validateTarget(c, me, account);
+            if (row.encrypted() != (version != null)) {
+                throw new ServiceException(EncryptionOps.STALE);
+            }
             dao.add(c, id, account.id(), false);
+            if (version != null) {
+                keys.requireVersion(c, id, version);
+                if (!keys.dao.sharedWith(c, id, version).contains(me)) {
+                    throw new ServiceException("You do not have the active group key.");
+                }
+                keys.storeShare(c, id, version, account.id(), share);
+            }
             dao.event(c, id, me, account.id(), GroupEventKind.MEMBER_ADDED, null, null);
             return account.id();
         });
@@ -145,7 +160,7 @@ final class GroupOps {
         });
     }
 
-    Group remove(long id, long user) {
+    Group remove(long id, long user, Integer version, List<WrappedKey> shares) {
         return change(id, "Only group admins can remove members.", (c, me, row) -> {
             if (user == me) {
                 throw new ServiceException("You can't remove yourself.");
@@ -156,9 +171,82 @@ final class GroupOps {
                 throw new ServiceException("A group needs at least " + UserService.MIN_GROUP_SIZE
                         + " people. Add someone before removing " + displayName(member) + ".");
             }
+            if (row.encrypted() != (version != null)) {
+                throw new ServiceException(EncryptionOps.STALE);
+            }
+            if (version != null) {
+                keys.requireVersion(c, id, version);
+                keys.rotate(c, id, me, version + 1, user, shares);
+            }
             dao.remove(c, id, user);
             dao.event(c, id, me, user, GroupEventKind.MEMBER_REMOVED, null, null);
             return user;
+        });
+    }
+
+
+    GroupKeys encryption(long id) {
+        long me = AccountOps.requireUser(session);
+        return db.read(c -> keys.state(c, me, requireGroup(c, me, id)));
+    }
+
+    MemberKey inviteKey(long id, String username) {
+        long me = AccountOps.requireUser(session);
+        return db.read(c -> {
+            GroupRow row = requireGroup(c, me, id);
+            if (!row.admin()) {
+                throw new ServiceException("Only group admins can add members.");
+            }
+            Account account = target(c, username);
+            validateTarget(c, me, account);
+            String key = keys.dao.publicKey(c, account.id(), false);
+            if (key == null) {
+                throw new ServiceException(EncryptionOps.MISSING);
+            }
+            return new MemberKey(account.id(), key);
+        });
+    }
+
+    Group enableEncryption(long id, int version, List<WrappedKey> shares) {
+        return change(id, "Only group admins can change encryption.", (c, me, row) -> {
+            keys.requireVersion(c, id, version);
+            if (!row.encrypted()) {
+                keys.rotate(c, id, me, version + 1, null, shares);
+                keys.dao.setEncrypted(c, id, true);
+                dao.event(c, id, me, null, GroupEventKind.ENCRYPTION_ON, null, null);
+            }
+            return null;
+        });
+    }
+
+    Group disableEncryption(long id) {
+        return change(id, "Only group admins can change encryption.", (c, me, row) -> {
+            if (row.encrypted()) {
+                keys.dao.setEncrypted(c, id, false);
+                dao.event(c, id, me, null, GroupEventKind.ENCRYPTION_OFF, null, null);
+            }
+            return null;
+        });
+    }
+
+    void shareEncryption(long id, int version, List<WrappedKey> shares) {
+        change(id, "Only group admins can share encryption keys.", (c, me, row) -> {
+            keys.requireVersion(c, id, version);
+            if (!row.encrypted() || !keys.dao.sharedWith(c, id, version).contains(me)) {
+                throw new ServiceException("You do not have the active group key.");
+            }
+            var recipients = new LinkedHashSet<Long>();
+            keys.dao.members(c, id).forEach(member -> recipients.add(member.userId()));
+            if (shares == null || shares.size() > recipients.size()) {
+                throw new ServiceException(EncryptionOps.STALE);
+            }
+            for (WrappedKey share : shares) {
+                if (share == null || !recipients.remove(share.userId())) {
+                    throw new ServiceException(EncryptionOps.STALE);
+                }
+                keys.storeShare(c, id, version, share.userId(), share);
+            }
+            return null;
         });
     }
 

@@ -15,7 +15,9 @@ import chatapp.server.dao.user.ChatDao.ChatRow;
 import chatapp.server.dao.user.ChatDao.Delivered;
 import chatapp.server.dao.user.ChatDao.MessageRow;
 import chatapp.server.dao.user.ChatDao.Standing;
+import chatapp.server.dao.user.EncryptionDao;
 import chatapp.server.dao.user.FriendDao;
+import chatapp.server.dao.user.GroupDao;
 import chatapp.server.network.EventHub;
 import chatapp.server.network.Session;
 import org.slf4j.Logger;
@@ -56,6 +58,8 @@ final class ChatOps {
     private final EventHub hub;
     private final ChatDao dao = new ChatDao();
     private final FriendDao people = new FriendDao();
+    private final GroupDao groupDao = new GroupDao();
+    private final EncryptionDao keys = new EncryptionDao();
 
     ChatOps(Session session, Db db, EventHub hub) {
         this.session = session;
@@ -123,33 +127,62 @@ final class ChatOps {
     }
 
     Message send(long chatId, String text) {
+        return send(chatId, text, null);
+    }
+
+    Message sendEncrypted(long chatId, int version, String ciphertext) {
+        return send(chatId, ciphertext, version);
+    }
+
+    private Message send(long chatId, String text, Integer version) {
         long me = AccountOps.requireUser(session);
         Sent sent = db.tx(c -> {
             requireActive(c, me, chatId);
             ChatRow row = one(c, me, chatId);
-            if (!row.group()) {
+            if (row.group()) {
+                groupDao.lock(c, chatId); // serialize sends with membership changes and key rotation
+                requireActive(c, me, chatId);
+                row = one(c, me, chatId);
+            } else {
                 refuseClosed(access(row));
             }
-            if (text == null || text.isBlank()) {
-                throw new ServiceException("Type a message first.");
-            }
-            String body = text.strip();
-            if (body.codePointCount(0, body.length()) > MAX_MESSAGE) {
-                throw new ServiceException("Messages can be at most " + MAX_MESSAGE + " characters.");
-            }
-            if (row.encrypted()) {
-                throw new ServiceException(ENCRYPTED_ONLY); // H10 adds the encrypted path
-            }
-            if (body.indexOf('\0') >= 0) {
-                throw new ServiceException("This message contains a character that can't be stored.");
+            String body;
+            if (version == null) {
+                if (row.encrypted()) {
+                    throw new ServiceException(ENCRYPTED_ONLY);
+                }
+                body = plainText(text);
+            } else {
+                if (!row.encrypted() || version <= 0 || keys.version(c, chatId) != version) {
+                    throw new ServiceException(EncryptionOps.STALE);
+                }
+                if (!keys.sharedWith(c, chatId, version).contains(me)) {
+                    throw new ServiceException("You do not have the active group key.");
+                }
+                EncryptionOps.envelope(text, 29, MAX_MESSAGE * 4 + 28);
+                body = text;
             }
             boolean deliveredNow = !row.group() && row.otherId() != null && hub.isOnline(row.otherId());
-            long id = dao.insertMessage(c, chatId, me, body, deliveredNow);
+            long id = dao.insertMessage(c, chatId, me, body, deliveredNow, version);
             MessageRow stored = dao.messageById(c, me, id).orElseThrow(() -> new ServiceException(Code.SERVER, Db.GENERIC));
             return new Sent(message(me, stored), dao.activeMemberIds(c, chatId));
         });
-        publish(sent.members(), new ServerEvent(Type.MESSAGE, chatId)); // after the commit; includes my other windows
+        publish(sent.members(), new ServerEvent(Type.MESSAGE, chatId));
         return sent.message();
+    }
+
+    private static String plainText(String text) {
+        if (text == null || text.isBlank()) {
+            throw new ServiceException("Type a message first.");
+        }
+        String body = text.strip();
+        if (body.codePointCount(0, body.length()) > MAX_MESSAGE) {
+            throw new ServiceException("Messages can be at most " + MAX_MESSAGE + " characters.");
+        }
+        if (body.indexOf(0) >= 0) {
+            throw new ServiceException("This message contains a character that can't be stored.");
+        }
+        return body;
     }
 
     /** Hides the messages for me only. Nothing is hidden unless every id is one of my visible messages in this chat. */

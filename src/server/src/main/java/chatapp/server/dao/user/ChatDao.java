@@ -225,14 +225,15 @@ public final class ChatDao {
         }
     }
 
-    /** Stores a plain message; a private message that is delivered at once gets {@code delivered_at = sent_at}. */
-    public long insertMessage(Connection c, long chatId, long senderId, String text, boolean deliveredNow) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("INSERT INTO message (conversation_id, sender_id, content, delivered_at) "
-                + "VALUES (?, ?, ?, CASE WHEN ? THEN now() ELSE NULL END) RETURNING id")) {
+    /** Stores a message; a private message that is delivered at once gets {@code delivered_at = sent_at}. */
+    public long insertMessage(Connection c, long chatId, long senderId, String text, boolean deliveredNow, Integer keyVersion) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("INSERT INTO message (conversation_id, sender_id, content, delivered_at, key_version) "
+                + "VALUES (?, ?, ?, CASE WHEN ? THEN now() ELSE NULL END, ?) RETURNING id")) {
             ps.setLong(1, chatId);
             ps.setLong(2, senderId);
             ps.setString(3, text);
             ps.setBoolean(4, deliveredNow);
+            ps.setObject(5, keyVersion);
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return rs.getLong(1);

@@ -1,6 +1,10 @@
 package chatapp.server.service.user;
 
 import chatapp.common.ServiceException;
+import chatapp.common.dto.user.Encryption.GroupKeys;
+import chatapp.common.dto.user.Encryption.Identity;
+import chatapp.common.dto.user.Encryption.MemberKey;
+import chatapp.common.dto.user.Encryption.WrappedKey;
 import chatapp.common.dto.user.Views.Account;
 import chatapp.common.dto.user.Views.Chat;
 import chatapp.common.dto.user.Views.Group;
@@ -36,6 +40,7 @@ public final class UserServiceImpl implements UserService {
     private final FriendOps friends;
     private final ChatOps chat;
     private final GroupOps groups;
+    private final EncryptionOps encryption;
     private final PasswordReset passwordReset;
     private final ChatExtras chatExtras;
     private static final Assistant UNCONFIGURED_ASSISTANT = new LlmAssistant(null);
@@ -68,7 +73,8 @@ public final class UserServiceImpl implements UserService {
         this.friends = new FriendOps(session, db, hub);
         this.chat = new ChatOps(session, db, hub);
         this.chatExtras = new ChatExtras(session, db, chat, assistant);
-        this.groups = new GroupOps(session, db, hub, accounts);
+        this.encryption = new EncryptionOps(db, session, hub);
+        this.groups = new GroupOps(session, db, hub, accounts, encryption);
     }
 
     // ---- Account (F02): the rules live in AccountOps ----
@@ -159,10 +165,42 @@ public final class UserServiceImpl implements UserService {
     @Override public Group group(long groupId) { return groups.group(groupId); }
     @Override public Group createGroup(String name, Collection<String> usernames) { return groups.create(name, usernames); }
     @Override public Group rename(long groupId, String name) { return groups.rename(groupId, name); }
-    @Override public Group addMember(long groupId, String username) { return groups.add(groupId, username); }
+    @Override public Group addMember(long groupId, String username) { return groups.add(groupId, username, null, null); }
     @Override public Group makeAdmin(long groupId, long userId) { return groups.promote(groupId, userId); }
-    @Override public Group removeMember(long groupId, long userId) { return groups.remove(groupId, userId); }
+    @Override public Group removeMember(long groupId, long userId) { return groups.remove(groupId, userId, null, null); }
     @Override public Group setEncrypted(long groupId, boolean encrypted) {
-        throw new ServiceException("Encryption is not available yet.");
+        if (encrypted) {
+            throw new ServiceException("Enable encryption with wrapped keys for the group members.");
+        }
+        return groups.disableEncryption(groupId);
+    }
+
+    @Override public Identity encryptionIdentity() { return encryption.identity(); }
+    @Override public void saveEncryptionIdentity(String previousPublicKey, Identity identity) {
+        encryption.saveIdentity(previousPublicKey, identity);
+    }
+    @Override public GroupKeys groupEncryption(long groupId) { return groups.encryption(groupId); }
+    @Override public MemberKey inviteEncryptionKey(long groupId, String username) {
+        return groups.inviteKey(groupId, username);
+    }
+
+    @Override public Group enableGroupEncryption(long groupId, int version, List<WrappedKey> shares) {
+        return groups.enableEncryption(groupId, version, shares);
+    }
+    @Override public Group addEncryptedMember(long groupId, String username, int version, WrappedKey share) {
+        return groups.add(groupId, username, version, share);
+    }
+    @Override public Group removeEncryptedMember(long groupId, long userId, int version, List<WrappedKey> shares) {
+        return groups.remove(groupId, userId, version, shares);
+    }
+    @Override public void shareGroupEncryption(long groupId, int version, List<WrappedKey> shares) {
+        groups.shareEncryption(groupId, version, shares);
+    }
+
+    @Override public Message sendEncrypted(long chatId, int version, String ciphertext) {
+        return chat.sendEncrypted(chatId, version, ciphertext);
+    }
+    @Override public void reportEncryptedSpam(long chatId, long messageId, String reason, String plainText) {
+        chatExtras.report(chatId, messageId, reason, plainText);
     }
 }
