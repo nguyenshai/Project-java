@@ -15,9 +15,12 @@ java -cp "src/user-client/target/classes;src/common/target/classes" chatapp.user
 Sign in as `mayachen` with the sample password `chatapp123`. The server stores changes in PostgreSQL.
 Use the `--preview` argument for the offline UI with test data in memory. The preview resets when the window closes.
 
-Group encryption is pending on the server-backed client. Existing encrypted messages require a client with the
-group keys. SMTP and the OpenAI-compatible endpoint are optional runtime settings. The test suite uses local
-doubles for both providers.
+The server-backed User app unlocks encrypted groups locally. Group administrators can enable encryption,
+share keys with new members and rotate the group key on removal. Search decrypts on the client and reporting
+an encrypted message sends a readable copy after confirmation. A password reset can leave earlier messages
+unreadable when the new identity has no share for their key version.
+
+SMTP and the OpenAI-compatible endpoint are optional runtime settings. The test suite uses local doubles for both providers.
 
 The [V2 User guide](report-v2/sections/06-user-guide.tex) includes server-backed Swing images.
 [Git history evidence](../git/commit-nguyen-son-hai-v2.png) shows the User commits on `hai`.
@@ -142,6 +145,7 @@ Tabs show counts: **Friends (n) · Online (n) · Requests (n) · Find people**. 
 chatapp.user
 ├── UserApp                      main(): shows UserFrame
 ├── net/ ReconnectingUserService  RPC connection and event forwarding
+├── crypto/ EncryptingUserService, GroupCrypto  client-side encryption and key sharing
 ├── preview/
 │   ├── PreviewServer            in-memory UserService for previews and UI tests
 │   └── SampleData               the shared sample data set (same as Admin PreviewData)
@@ -210,7 +214,7 @@ chatapp.user
 - Delete for me asks to confirm. Report spam lets the user choose one or more reasons.
 
 ## Tests (`src/user-client/src/test/java/chatapp/user/`)
-The module has 63 cases. `UserUiTest` has 23 in the `AdminUiTest` style (`UserFrame.createContent()`, click buttons by text, assert labels and table
+The module has 65 cases. `UserUiTest` has 23 in the `AdminUiTest` style (`UserFrame.createContent()`, click buttons by text, assert labels and table
 columns):
 - the sidebar opens all four pages;
 - login rejects empty, wrong and locked input and accepts valid input;

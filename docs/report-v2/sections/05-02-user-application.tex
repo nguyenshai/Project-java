@@ -34,11 +34,19 @@ F10--F11 & \texttt{reportSpam}, \texttt{chats}, \texttt{chatWith}, \texttt{messa
   \texttt{send}, \texttt{delete}, \texttt{clearHistory}, \texttt{search},
   \texttt{searchAll}, \texttt{suggest}, \texttt{improve}\\
 \hline
-F12a--f & \texttt{groups}, \texttt{group}, \texttt{createGroup}, \texttt{rename},
-  \texttt{addMember}, \texttt{makeAdmin}, \texttt{removeMember}\\
+F12 & \texttt{groups}, \texttt{group}, \texttt{createGroup}, \texttt{rename},
+  \texttt{addMember}, \texttt{makeAdmin}, \texttt{removeMember}, \texttt{setEncrypted}\\
 \hline
 \end{tabularx}
 \end{center}
+
+The network client wraps its service in \texttt{EncryptingUserService}. It opens
+the password-protected RSA private key at sign-in and generates an identity when
+needed. For an encrypted group, the sender encrypts the message with a versioned
+AES-GCM key, and clients unwrap their own copy of that key using RSA-OAEP.
+Membership changes and key rotation commit together when an administrator
+removes a member. Search decodes encrypted results locally. A reporter can
+explicitly send the decoded text of one message to the moderation queue.
 
 \paragraph{Navigation and screen list}
 \label{par:user-navigation}
@@ -110,7 +118,7 @@ interface.
   A group always has at least two people, so a member cannot be removed when only two
   are left. The group detail has \textbf{Rename}, \textbf{Add member},
   \textbf{Open chat} and the member table. Rename, add, promote and remove actions
-  require a group administrator. The server-backed encryption toggle is pending. A member whose account is locked carries the
+  require a group administrator. The encryption toggle also requires a group administrator. A member whose account is locked carries the
   \textbf{Locked} label: a group admin can only \textbf{Remove} them, not
   \textbf{Make admin} them or add the account again. A removed member is recorded with
   \texttt{leftAt}, so their earlier messages stay in the history.\\

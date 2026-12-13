@@ -87,6 +87,9 @@ and why it matters. The details are in Section~\ref{sec:system-design}.
   \item \textbf{User subsystem:} offline private messages are delivered when the
     recipient signs in, and the sender's delivery state refreshes by event.
     History clearing and message deletion apply only to the current user's view.
+    Group messages use AES-GCM with a key wrapped per member using RSA-OAEP.
+    Removing a member creates a fresh key version for the remaining members
+    \cite{ref:rfc8017,ref:nist-gcm}.
     Group changes appear on the administrator's activity screen, and a successful
     password reset stores only a hash of the emailed password.
 \end{itemize}

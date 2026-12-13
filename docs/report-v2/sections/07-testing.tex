@@ -33,7 +33,7 @@ tested. A Git hook runs the build and tests before each commit.
     still arrive; one message over the size or object limit, or a class from
     outside the project, is refused.\\
   \hline
-  \texttt{server} & 210 &
+  \texttt{server} & 211 &
     Network: a call without sign-in gets \texttt{NOT\_SIGNED\_IN}, a call with the
     wrong role gets \texttt{FORBIDDEN}, events reach the right sessions, a lock
     closes the user's sessions, a full round trip over a real socket.
@@ -49,16 +49,16 @@ tested. A Git hook runs the build and tests before each commit.
     names, filters, add and edit forms with field errors, lock and unlock shared by
     all screens, the year picker, and replies that arrive late.\\
   \hline
-  \texttt{user-client} & 63 & Preview navigation and forms,
+  \texttt{user-client} & 65 & Preview navigation and forms,
     chat search and reporting controls, group permissions, background calls and
-    Swing updates after server events.\\
+    Swing updates after server events and decryption of bundled sample data.\\
   \hline
-  \textbf{Total} & \textbf{360} & \\
+  \textbf{Total} & \textbf{363} & \\
   \hline
 \end{tabularx}
 \end{center}
 
-\texttt{mvnw.cmd verify} completed with 360 tests, 0 failures, 0 errors and 0 skipped.
+\texttt{mvnw.cmd verify} completed with 363 tests, 0 failures, 0 errors and 0 skipped.
 
 \subsection{Manual tests}
 
@@ -74,6 +74,9 @@ and checked:
     or refused with a field message.
   \item Two server-backed User sessions exchanged a message and the receiving Swing view refreshed after the event.
   \item A User-created group appeared in Admin. An Admin lock ended the active User session. SMTP and AI behavior were checked with local test doubles.
+  \item On the server-backed encrypted group, a new member read messages, outgoing ciphertext was stored,
+    search matched decoded text and the moderation screen received a reported copy. An administrator reshared
+    the active key after a password change, and a removed member's old key could not decrypt a new message.
 \end{itemize}
 
 \subsection{Known limits}
@@ -81,8 +84,8 @@ and checked:
 \begin{itemize}
   \item Wrong sign-in tries are counted per IP address, so applications on one
     computer share the count (Section~\ref{subsubsec:server}).
-  \item End-to-end group encryption and key recovery are pending. Existing
-    encrypted sample messages cannot be read in the server-backed client.
+  \item After password reset, old history stays unreadable if the new identity has no share for that version.
+    Recovery of the active key requires an administrator who can still open it.
   \item An unexpected disconnect does not emit a friend presence event. Several
     short calls still run on the Swing event dispatch thread.
   \item A live SMTP send and a hosted AI request require deployment credentials.

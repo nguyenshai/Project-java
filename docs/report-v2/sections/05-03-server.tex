@@ -73,4 +73,4 @@ refuses; the server replaces it with the current name at start-up.
 A user's private key for encrypted groups is protected by a key made from the
 user's password. When an administrator sets a new password, or after a reset by
 email, the old private key can no longer be opened.
-The server-backed client does not manage group encryption keys yet.
+The User client creates a new identity in this case. An online group administrator with the active key can share it with the new identity. Earlier messages remain unavailable when the client no longer has their key.

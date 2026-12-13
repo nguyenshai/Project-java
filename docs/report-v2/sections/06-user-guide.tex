@@ -246,14 +246,17 @@ configured.
 \end{center}
 
 \Needspace{11\baselineskip}
-\paragraph{Manage a group (F12a--f)}
+\paragraph{Manage a group (F12)}
 \mbox{}\par
 In \textbf{Group}, choose \textbf{Create group}, enter a name, add at least one
 other member and confirm. The creator becomes an administrator. In the group's
 detail, administrators can rename the group, add a member, promote a member or
 remove a member. The group must retain at least two people. Select \textbf{Open
-chat} to message the group. End-to-end encryption is pending on the server-backed
-client.
+chat} to message the group. An administrator can enable \textbf{Encrypted group}
+once the members have encryption identities. Search still works in the client.
+The AI tools are unavailable while encryption is on. When reporting an encrypted
+message, confirm that the selected message will be shared in readable form with
+the administrators reviewing the report.
 
 \begin{center}
 \includegraphics[width=.48\linewidth]{images/user-swing-create-group.png}\hfill
@@ -261,7 +264,12 @@ client.
 \captionof{figure}{Creating a group and managing its membership.}
 \end{center}
 
-\Needspace{11\baselineskip}
+\begin{center}
+\includegraphics[width=.8\linewidth]{images/user-swing-encrypted.png}
+\captionof{figure}{The User client decrypting the sample Java Study Group conversation.}
+\end{center}
+
+\Needspace{10\baselineskip}
 \paragraph{Account lock or connection loss}
 \mbox{}\par
 When the account is locked or the server connection is lost, the app returns
