@@ -287,13 +287,11 @@ class UserSignInTest extends DbTestBase {
     }
 
     @Test
-    void theRestOfTheServiceIsStubbedForNow() throws IOException {
+    void friendsAndChatRequireSignIn() throws IOException {
         UserServiceImpl svc = service(session("local"));
-        assertTrue(svc.friends("").isEmpty());
-        assertTrue(svc.chats("").isEmpty());
-        ServiceException e = assertThrows(ServiceException.class, () -> svc.chat(1));
-        assertEquals(Code.SERVER, e.code());
-        assertEquals("This feature is not available yet.", e.getMessage());
+        assertEquals(Code.NOT_SIGNED_IN, assertThrows(ServiceException.class, () -> svc.friends("")).code());
+        assertEquals(Code.NOT_SIGNED_IN, assertThrows(ServiceException.class, () -> svc.chats("")).code());
+        assertEquals(Code.NOT_SIGNED_IN, assertThrows(ServiceException.class, () -> svc.chat(1)).code());
     }
 
     // ------------------------------------------------------------------ registry and the real socket
@@ -328,8 +326,8 @@ class UserSignInTest extends DbTestBase {
 
                 assertEquals(Map.of("username", "Enter your username."),
                         assertThrows(ServiceException.class, () -> user.signIn("", PASSWORD)).fieldErrors());
-                assertEquals(List.of(), user.friends(""));
-                assertEquals(Code.SERVER, assertThrows(ServiceException.class, () -> user.chat(1)).code());
+                assertTrue(user.friends("").stream().anyMatch(friend -> friend.username().equals("noahp")));
+                assertEquals(Code.FORBIDDEN, assertThrows(ServiceException.class, () -> user.chat(Long.MAX_VALUE)).code());
                 assertEquals(LocalDate.now(chatapp.server.dao.Times.ZONE), user.today());
 
                 user.signOut();

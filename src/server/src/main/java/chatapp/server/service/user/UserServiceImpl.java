@@ -33,6 +33,7 @@ public final class UserServiceImpl implements UserService {
     private final Session session;
     private final AccountOps account;
     private final FriendOps friends;
+    private final ChatOps chat;
 
     /** {@code guard} is shared by every connection, so wrong tries are counted per IP address, not per connection. */
     public UserServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard) {
@@ -44,6 +45,7 @@ public final class UserServiceImpl implements UserService {
         this.session = session;
         this.account = new AccountOps(session, db, accounts, guard, failureDelayMs);
         this.friends = new FriendOps(session, db, hub);
+        this.chat = new ChatOps(session, db, hub);
     }
 
     // ---- Account (F02): the rules live in AccountOps ----
@@ -51,6 +53,7 @@ public final class UserServiceImpl implements UserService {
     @Override
     public Account signIn(String username, String password) {
         Account signedIn = account.signIn(username, password);
+        chat.deliverWaiting(signedIn.id());
         friends.presenceChanged(signedIn.id());
         return signedIn;
     }
@@ -102,6 +105,18 @@ public final class UserServiceImpl implements UserService {
     @Override public void block(long personId) { friends.block(personId); }
     @Override public void sendRequest(long personId) { friends.sendRequest(personId); }
 
+    // ---- Chat (F11a-g): the rules live in ChatOps ----
+
+    @Override public List<Chat> chats(String query) { return chat.chats(query); }
+    @Override public Chat chat(long chatId) { return chat.chat(chatId); }
+    @Override public Chat chatWith(long personId) { return chat.chatWith(personId); }
+    @Override public List<Message> messages(long chatId) { return chat.messages(chatId); }
+    @Override public Message send(long chatId, String text) { return chat.send(chatId, text); }
+    @Override public void delete(long chatId, Collection<Long> messageIds) { chat.delete(chatId, messageIds); }
+    @Override public void clearHistory(long chatId) { chat.clearHistory(chatId); }
+    @Override public List<SearchHit> search(long chatId, String query) { return chat.search(chatId, query); }
+    @Override public List<SearchHit> searchAll(String query) { return chat.searchAll(query); }
+
     @Override
     public LocalDate today() {
         return LocalDate.now(Times.ZONE);
@@ -112,19 +127,10 @@ public final class UserServiceImpl implements UserService {
     // Delete each stub as its real method is written.
     // ======================================================================================================
 
-    @Override public List<Chat> chats(String query) { return List.of(); }
-    @Override public List<Message> messages(long chatId) { return List.of(); }
-    @Override public List<SearchHit> search(long chatId, String query) { return List.of(); }
-    @Override public List<SearchHit> searchAll(String query) { return List.of(); }
     @Override public List<String> suggest(long chatId) { return List.of(); }
     @Override public List<Group> groups(String query) { return List.of(); }
 
     @Override public String resetPassword(String email) { throw notYet(); }
-    @Override public Chat chat(long chatId) { throw notYet(); }
-    @Override public Chat chatWith(long personId) { throw notYet(); }
-    @Override public Message send(long chatId, String text) { throw notYet(); }
-    @Override public void delete(long chatId, Collection<Long> messageIds) { throw notYet(); }
-    @Override public void clearHistory(long chatId) { throw notYet(); }
     @Override public String improve(long chatId, String draft, String tone) { throw notYet(); }
     @Override public void reportSpam(long messageId, String reason) { throw notYet(); }
     @Override public Group group(long groupId) { throw notYet(); }

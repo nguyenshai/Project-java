@@ -18,6 +18,12 @@ final class SqlText {
         return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
+    /** Search text for message contents: stripped and escaped, but a leading "@" is part of the text. */
+    static String literal(String query) {
+        String text = query == null ? "" : query.strip();
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
     /** True when there is something to search for. */
     static boolean isBlank(String query) {
         return query == null || query.isBlank();
