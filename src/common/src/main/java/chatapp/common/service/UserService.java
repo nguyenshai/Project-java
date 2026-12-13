@@ -1,4 +1,9 @@
 package chatapp.common.service;
+import chatapp.common.ServiceException;
+import chatapp.common.dto.user.Encryption.GroupKeys;
+import chatapp.common.dto.user.Encryption.Identity;
+import chatapp.common.dto.user.Encryption.MemberKey;
+import chatapp.common.dto.user.Encryption.WrappedKey;
 import chatapp.common.net.Anonymous;
 import chatapp.common.dto.user.Views.Account;
 import chatapp.common.dto.user.Views.Chat;
@@ -147,6 +152,40 @@ public interface UserService {
 
     /** F12g. Group admins only. New messages are stored encrypted while it is on. */
     Group setEncrypted(long groupId, boolean encrypted);
+
+
+    // ------------------------------------------------------------------ group encryption (F12g)
+
+    default Identity encryptionIdentity() { throw encryptionUnavailable(); }
+    default void saveEncryptionIdentity(String previousPublicKey, Identity identity) { throw encryptionUnavailable(); }
+    default GroupKeys groupEncryption(long groupId) { throw encryptionUnavailable(); }
+    default MemberKey inviteEncryptionKey(long groupId, String username) { throw encryptionUnavailable(); }
+
+    default Group enableGroupEncryption(long groupId, int version, List<WrappedKey> shares) {
+        throw encryptionUnavailable();
+    }
+
+    default Group addEncryptedMember(long groupId, String username, int version, WrappedKey share) {
+        throw encryptionUnavailable();
+    }
+
+    default Group removeEncryptedMember(long groupId, long userId, int version, List<WrappedKey> shares) {
+        throw encryptionUnavailable();
+    }
+
+    default void shareGroupEncryption(long groupId, int version, List<WrappedKey> shares) {
+        throw encryptionUnavailable();
+    }
+
+    default Message sendEncrypted(long chatId, int version, String ciphertext) { throw encryptionUnavailable(); }
+
+    default void reportEncryptedSpam(long chatId, long messageId, String reason, String plainText) {
+        throw encryptionUnavailable();
+    }
+
+    private static ServiceException encryptionUnavailable() {
+        return new ServiceException("Encryption is not available yet.");
+    }
 
     // ------------------------------------------------------------------ clock
 
