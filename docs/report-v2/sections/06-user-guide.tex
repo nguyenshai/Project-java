@@ -181,16 +181,94 @@ application returns to the sign-in page with a message.
 \subsection{User application}
 \label{subsec:guide-user}
 
-\placeholder{Nguyễn Sơn Hải: write the steps for each function as in
-Section~\ref{subsec:guide-admin}, with new 1280$\times$800 screenshots
-(\texttt{images/user-swing-*.png}) taken from \texttt{user.jar} connected to the
-server. Suggested order:}
+The screenshots show the Swing User client connected to the Java server
+with sample accounts in a separate PostgreSQL database.
 
-\begin{enumerate}
-  \item Register, sign in, forgot password (F01, F02, F04) \placeholder{steps and screenshots}
-  \item Account: edit the profile, change the password (F03, F05) \placeholder{steps and screenshots}
-  \item Friends: list, requests, online friends, find people, unfriend, block (F06--F09) \placeholder{steps and screenshots}
-  \item Chat: send, offline delivery, history, delete, search, report spam, AI assistant (F10, F11) \placeholder{steps and screenshots}
-  \item Groups: create, rename, add, make admin, remove, group chat, encryption (F12) \placeholder{steps and screenshots}
-  \item What happens when the account is locked or the server stops \placeholder{steps and screenshots}
-\end{enumerate}
+\paragraph{Register, sign in and reset a password (F01, F02, F04)}
+\mbox{}\par
+Choose \textbf{Create account}, enter a unique username and email, complete the
+required profile fields and repeat the password. A successful registration opens
+the workspace. For an existing account, enter its username and password and
+select \textbf{Sign in}. To recover access, select \textbf{Forgot password?},
+enter the account email and select \textbf{Send new password}. When SMTP is
+configured and the send succeeds, sign in with the temporary password from the
+email and change it in \textbf{Account}.
+
+\begin{center}
+\includegraphics[width=.48\linewidth]{images/user-swing-sign-in.png}\hfill
+\includegraphics[width=.48\linewidth]{images/user-swing-register.png}
+\captionof{figure}{User sign-in and registration.}
+\label{fig:guide-user-auth}
+\end{center}
+
+\paragraph{Edit a profile or change a password (F03, F05)}
+\mbox{}\par
+Open \textbf{Account}. Select \textbf{Edit profile}, adjust the details and select
+\textbf{Save changes}. For a new password, choose \textbf{Change password},
+enter the current password and repeat the new password before confirming.
+
+\begin{center}
+\includegraphics[width=.48\linewidth]{images/user-swing-edit-profile.png}\hfill
+\includegraphics[width=.48\linewidth]{images/user-swing-change-password.png}
+\captionof{figure}{Profile editing and password change.}
+\end{center}
+
+\Needspace{11\baselineskip}
+\paragraph{Find and manage friends (F06--F09)}
+\mbox{}\par
+Open \textbf{Friend}. Filter \textbf{Friends} by name and use the actions on
+the row to chat, unfriend or block someone. In \textbf{Requests}, accept or
+decline received requests and review sent requests. \textbf{Online} lists
+friends signed in now. Use \textbf{Find people} to search by name or username
+and select \textbf{Add friend} to send a request.
+
+\begin{center}
+\includegraphics[width=.48\linewidth]{images/user-swing-friends.png}\hfill
+\includegraphics[width=.48\linewidth]{images/user-swing-requests.png}
+\captionof{figure}{The friends and requests tabs.}
+\end{center}
+
+\paragraph{Chat, search, report or ask the assistant (F10, F11)}
+\mbox{}\par
+Select a conversation and type a message. In a private chat, \textbf{Waiting}
+means the recipient was offline. The status changes to \textbf{Delivered} when
+the server delivers it. Use \textbf{Search in chat} or \textbf{Search all messages}
+and select a result to jump to its message. Select messages for \textbf{Delete
+for me}, or use \textbf{Clear history} to clear your view of the conversation.
+Select one received message and choose \textbf{Report spam} to submit a reason
+for review. In an open, unencrypted chat, \textbf{Suggest} proposes replies and
+\textbf{Improve} rewrites a draft in the selected tone when the AI endpoint is
+configured.
+
+\begin{center}
+\includegraphics[width=\linewidth]{images/user-swing-chat-live.png}
+\captionof{figure}{A live private conversation after a message from the second User session.}
+\end{center}
+
+\Needspace{11\baselineskip}
+\paragraph{Manage a group (F12a--f)}
+\mbox{}\par
+In \textbf{Group}, choose \textbf{Create group}, enter a name, add at least one
+other member and confirm. The creator becomes an administrator. In the group's
+detail, administrators can rename the group, add a member, promote a member or
+remove a member. The group must retain at least two people. Select \textbf{Open
+chat} to message the group. End-to-end encryption is pending on the server-backed
+client.
+
+\begin{center}
+\includegraphics[width=.48\linewidth]{images/user-swing-create-group.png}\hfill
+\includegraphics[width=.48\linewidth]{images/user-swing-group-detail.png}
+\captionof{figure}{Creating a group and managing its membership.}
+\end{center}
+
+\Needspace{11\baselineskip}
+\paragraph{Account lock or connection loss}
+\mbox{}\par
+When the account is locked or the server connection is lost, the app returns
+to \textbf{Sign in} and displays the reason. Reconnect by signing in again after
+the server is available or the account is unlocked.
+
+\begin{center}
+\includegraphics[width=.65\linewidth]{images/user-swing-locked.png}
+\captionof{figure}{Sign-in feedback for a locked account.}
+\end{center}

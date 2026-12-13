@@ -1,15 +1,44 @@
 \subsubsection{User application -- Java Swing}
 \label{subsubsec:client-user}
 
-\placeholder{Nguyễn Sơn Hải: update this part to the finished User application:
-how it connects (\texttt{RpcClient} and \texttt{UserService}), how events refresh the
-open page, what happens when the connection is lost or the account is locked, and
-any screen that changed since Version 1. The screen list below is the Version 1
-design and is kept until then.}
+The production client calls \texttt{UserService} through
+\texttt{ReconnectingUserService} and \texttt{RpcClient}. It opens the TCP connection
+on the first call and keeps the connection across sign-out. The server checks
+the session on each protected call. For local UI tests, \texttt{PreviewServer}
+implements the same interface with in-memory sample data.
 
-The \texttt{UserService} methods are listed in
-\placeholder{table of \texttt{UserService} methods by function code, like
-Table~\ref{tab:admin-service}}.
+The RPC reader receives events off the Swing thread. \texttt{UserFrame} posts
+them to the event dispatch thread, where the open page fetches affected data
+again. Message and delivery events update the conversation, group events update
+the group and chat views, and friend and presence events update friend lists.
+An account lock, account deletion or lost connection returns the user to
+\textbf{Sign in} with the reason. Sign-in, password reset and AI calls run in a
+\texttt{SwingWorker} so the UI stays responsive during these operations.
+
+\begin{center}
+\small
+\captionof{table}{User service methods by feature}
+\label{tab:user-service}
+\begin{tabularx}{\textwidth}{|L{2.5cm}|Y|}
+\hline
+\textbf{Feature} & \textbf{Representative methods}\\
+\hline
+F01--F05 & \texttt{register}, \texttt{signIn}, \texttt{signOut}, \texttt{me},
+  \texttt{updateProfile}, \texttt{resetPassword}, \texttt{changePassword}\\
+\hline
+F06--F09 & \texttt{friends}, \texttt{online}, \texttt{requests}, \texttt{sent},
+  \texttt{accept}, \texttt{decline}, \texttt{unfriend}, \texttt{block},
+  \texttt{findPeople}, \texttt{sendRequest}\\
+\hline
+F10--F11 & \texttt{reportSpam}, \texttt{chats}, \texttt{chatWith}, \texttt{messages},
+  \texttt{send}, \texttt{delete}, \texttt{clearHistory}, \texttt{search},
+  \texttt{searchAll}, \texttt{suggest}, \texttt{improve}\\
+\hline
+F12a--f & \texttt{groups}, \texttt{group}, \texttt{createGroup}, \texttt{rename},
+  \texttt{addMember}, \texttt{makeAdmin}, \texttt{removeMember}\\
+\hline
+\end{tabularx}
+\end{center}
 
 \paragraph{Navigation and screen list}
 \label{par:user-navigation}
@@ -55,7 +84,7 @@ interface.
   \hline
   \href{https://www.figma.com/design/maCogjZs9eOOhfkxsOZoIU?node-id=129-929}{Forgot password}
   & \hyperlink{F04}{F04}. Enter the account's email; the system generates a random
-  password and sends it by email. \placeholder{how the email is sent in V2}\\
+  password and sends it by email. The SMTP sender delivers the password and the server saves its hash after a successful send.\\
   \hline
   \href{https://www.figma.com/design/maCogjZs9eOOhfkxsOZoIU?node-id=129-930}{Chat}
   & \hyperlink{F10}{F10}, \hyperlink{F11}{F11}, \hyperlink{F12}{F12} (group chat).
@@ -80,9 +109,8 @@ interface.
   \textbf{Create group} needs a group name and at least one other username.
   A group always has at least two people, so a member cannot be removed when only two
   are left. The group detail has \textbf{Rename}, \textbf{Add member},
-  \textbf{Open chat} and the member table. \textbf{Make admin}, \textbf{Remove} and the
-  \textbf{Encrypted group} toggle work only for group admins; for other members they
-  are disabled with an explanation. A member whose account is locked carries the
+  \textbf{Open chat} and the member table. Rename, add, promote and remove actions
+  require a group administrator. The server-backed encryption toggle is pending. A member whose account is locked carries the
   \textbf{Locked} label: a group admin can only \textbf{Remove} them, not
   \textbf{Make admin} them or add the account again. A removed member is recorded with
   \texttt{leftAt}, so their earlier messages stay in the history.\\

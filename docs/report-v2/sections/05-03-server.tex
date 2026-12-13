@@ -24,7 +24,7 @@ server's parts and connects them (dependency injection); the
     opening the transactions: \texttt{AdminServiceImpl} with its parts
     (\texttt{AdminUsers}, \texttt{AdminHistory}, \texttt{AdminGroups},
     \texttt{AdminReports}, \texttt{AdminAnalytics});
-    \placeholder{User service classes}; \texttt{PasswordHasher},
+    \texttt{UserServiceImpl} with account, friend, chat, group, reset and moderation operations; \texttt{PasswordHasher},
     \texttt{SignInGuard}.\\
   \hline
   \texttt{dao} & \texttt{Db} (connection and transactions) and one DAO per area
@@ -73,5 +73,4 @@ refuses; the server replaces it with the current name at start-up.
 A user's private key for encrypted groups is protected by a key made from the
 user's password. When an administrator sets a new password, or after a reset by
 email, the old private key can no longer be opened.
-\placeholder{Nguyễn Sơn Hải: how the User application handles this (new key pair,
-new key shares from the group).}
+The server-backed client does not manage group encryption keys yet.

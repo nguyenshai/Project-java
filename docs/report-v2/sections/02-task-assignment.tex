@@ -164,10 +164,29 @@ evidence links to the commit on GitHub.
   \hline
   \tref{T12} & Châu Vũ Trung & \placeholder{V2 report assembled} & \placeholder{date} & \placeholder{commit}\\
   \hline
-  \tref{H0}--\tref{H10} & Nguyễn Sơn Hải & \placeholder{one row per finished task, as above} &
-    \placeholder{date} & \placeholder{commit}\\
+  \tref{H0} & Nguyễn Sơn Hải & Database and Maven setup on the User branch. & 02/12/2026 & \texttt{61400ec}\\
   \hline
-  \tref{H11} & Nguyễn Sơn Hải & \placeholder{User parts of the report} & \placeholder{date} & \placeholder{commit}\\
+  \tref{H1} & Nguyễn Sơn Hải & \texttt{UserService} interface and shared User DTOs. & 02/12/2026 & \texttt{bbd3f02}, \texttt{6a674cc}\\
+  \hline
+  \tref{H2} & Nguyễn Sơn Hải & Swing background work and server-event handling. & 03/12/2026 & \texttt{56e6969}\\
+  \hline
+  \tref{H3} & Nguyễn Sơn Hải & SMTP sender and OpenAI-compatible assistant with test doubles. & 03/12/2026 & \texttt{69a81cd}\\
+  \hline
+  \tref{H4} & Nguyễn Sơn Hải & Registration, profile and password changes. Sign-in and activity logging at G1. & 06/12/2026 & \texttt{7832ed7}, \texttt{c660939}, \texttt{6a8965d}\\
+  \hline
+  \tref{H5} & Nguyễn Sơn Hải & Friend, request, discovery and presence operations. & 08/12/2026 & \texttt{0b15817}\\
+  \hline
+  \tref{H6} & Nguyễn Sơn Hải & Private and group chat history, delivery, deletion and search. & 13/12/2026 & \texttt{acef2a0}\\
+  \hline
+  \tref{H7} & Nguyễn Sơn Hải & Group membership, administrator actions and activity history. & 13/12/2026 & \texttt{25bc24c}\\
+  \hline
+  \tref{H8} & Nguyễn Sơn Hải & Email reset with a rollback when SMTP fails. & 13/12/2026 & \texttt{7dc322f}\\
+  \hline
+  \tref{H9} & Nguyễn Sơn Hải & Spam reporting and the chat assistant. & 13/12/2026 & \texttt{fa0c8c2}\\
+  \hline
+  \tref{H11} & Nguyễn Sơn Hải & User design, guide, screenshots and verification results. & 13/12/2026 & User sections of this report\\
+  \hline
+  \tref{H10} & Nguyễn Sơn Hải & Group encryption pending. & -- & --\\
   \hline
   \tref{T13}, \tref{H12} & Both members & \placeholder{demo video, self-assessment, commit screenshots, final zip} &
     \placeholder{date} & \placeholder{evidence}\\
@@ -194,14 +213,14 @@ content and the percentages before submitting the report, and the total is 100\%
   \textbf{Actual contribution} & \textbf{Share}\\
   \hline
   \rule{0pt}{1.1cm}1 & Nguyễn Sơn Hải & 24127163 &
-  \placeholder{User subsystem F01--F12 on the server and in the client; mail, LLM,
-  group encryption; User parts of the report} & \placeholder{\%}\\
+  User subsystem, including Swing client integration, account and friend services,
+  chat, group management, SMTP reset, moderation, AI integration and User report sections. & 50\% (draft)\\
   \hline
   \rule{0pt}{1.1cm}2 & Châu Vũ Trung & 24127256 &
   Shared network contract and \texttt{RpcClient}; the server base (TCP, sessions,
   role checks, events, database access, security limits); Admin subsystem
   F13--F21 on the server and in the client, with tests; release build; assembled
-  the report. & \placeholder{\%}\\
+  the report. & 50\% (draft)\\
   \hline
   \multicolumn{4}{|r|}{\textbf{Total}} & \textbf{100\%}\\
   \hline

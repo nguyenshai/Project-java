@@ -33,7 +33,7 @@ tested. A Git hook runs the build and tests before each commit.
     still arrive; one message over the size or object limit, or a class from
     outside the project, is refused.\\
   \hline
-  \texttt{server} & 120 &
+  \texttt{server} & 210 &
     Network: a call without sign-in gets \texttt{NOT\_SIGNED\_IN}, a call with the
     wrong role gets \texttt{FORBIDDEN}, events reach the right sessions, a lock
     closes the user's sessions, a full round trip over a real socket.
@@ -49,15 +49,16 @@ tested. A Git hook runs the build and tests before each commit.
     names, filters, add and edit forms with field errors, lock and unlock shared by
     all screens, the year picker, and replies that arrive late.\\
   \hline
-  \texttt{user-client} & 25 & \placeholder{what the User tests check}\\
+  \texttt{user-client} & 63 & Preview navigation and forms,
+    chat search and reporting controls, group permissions, background calls and
+    Swing updates after server events.\\
   \hline
-  \textbf{Total} & \textbf{232} & \\
+  \textbf{Total} & \textbf{360} & \\
   \hline
 \end{tabularx}
 \end{center}
 
-\placeholder{update the numbers from the final \texttt{mvnw.cmd verify} run (Tests run,
-Failures, Errors, Skipped).}
+\texttt{mvnw.cmd verify} completed with 360 tests, 0 failures, 0 errors and 0 skipped.
 
 \subsection{Manual tests}
 
@@ -71,8 +72,8 @@ and checked:
     at once.
   \item Vietnamese text, emoji, HTML-like text and very long input are shown as typed
     or refused with a field message.
-  \item Two user applications chat in real time. \placeholder{result}
-  \item \placeholder{other manual checks of the User subsystem}
+  \item Two server-backed User sessions exchanged a message and the receiving Swing view refreshed after the event.
+  \item A User-created group appeared in Admin. An Admin lock ended the active User session. SMTP and AI behavior were checked with local test doubles.
 \end{itemize}
 
 \subsection{Known limits}
@@ -80,7 +81,9 @@ and checked:
 \begin{itemize}
   \item Wrong sign-in tries are counted per IP address, so applications on one
     computer share the count (Section~\ref{subsubsec:server}).
-  \item After an administrator sets a new password, the user cannot read older
-    encrypted group messages \placeholder{unless \ldots}.
-  \item \placeholder{other known limits}
+  \item End-to-end group encryption and key recovery are pending. Existing
+    encrypted sample messages cannot be read in the server-backed client.
+  \item An unexpected disconnect does not emit a friend presence event. Several
+    short calls still run on the Swing event dispatch thread.
+  \item A live SMTP send and a hosted AI request require deployment credentials.
 \end{itemize}

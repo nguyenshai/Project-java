@@ -48,7 +48,7 @@ course material~\cite{ref:course-slides}.
   \hline
   Testing & JUnit 5 & Unit, interface and database tests\\
   \hline
-  Mail, LLM & \placeholder{library and service used} & Password reset email (F04), message assistant (F11h)\\
+  Mail, LLM & Spring Mail (SMTP), Java HTTP client and Jackson (OpenAI-compatible endpoint) & Password reset email (F04), message assistant (F11h)\\
   \hline
   Source control & Git and GitHub & Branches per member, commit checks\\
   \hline
@@ -86,7 +86,7 @@ database.
     (\texttt{network/AdminClient}).\\
   \hline
   \texttt{user-client} & \texttt{chatapp.user} &
-    The user application. \placeholder{network package of the User client}\\
+    The user application. \texttt{chatapp.user.net} wraps the shared RPC client.\\
   \hline
 \end{tabularx}
 \end{center}
