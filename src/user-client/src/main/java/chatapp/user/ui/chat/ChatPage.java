@@ -504,12 +504,17 @@ public final class ChatPage extends JPanel implements Refreshable {
         }
         for (Component c : extra.getComponents()) ((JComponent) c).setAlignmentX(LEFT_ALIGNMENT);
         if (!Dialogs.confirm(this, new Dialogs.Ask("Report spam", m.senderName(),
-                "Administrators will review this message and may lock the account.", extra, "Report", Ui.Style.DANGER, "flag"))) {
+                m.keyVersion() == null ? "Administrators will review this message and may lock the account."
+                    : "This sends a decrypted copy to administrators for review.", extra, "Report", Ui.Style.DANGER, "flag"))) {
             return;
         }
         String reason = String.join("; ", boxes.stream().filter(JCheckBox::isSelected).map(JCheckBox::getText).toList());
         try {
-            server.reportSpam(m.id(), reason);
+            if (m.keyVersion() == null) {
+                server.reportSpam(m.id(), reason);
+            } else {
+                server.reportEncryptedSpam(m.conversationId(), m.id(), reason, m.text());
+            }
             notice(Ui.Banner.SUCCESS, "Report sent. Administrators will review the message from " + m.senderName() + ".");
             selecting = false;
             selected.clear();

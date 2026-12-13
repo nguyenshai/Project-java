@@ -2,6 +2,7 @@ package chatapp.user;
 
 import chatapp.common.ServiceException;
 import chatapp.common.net.ClientConfig;
+import chatapp.user.crypto.EncryptingUserService;
 import chatapp.user.net.ReconnectingUserService;
 import chatapp.user.ui.UserFrame;
 import javax.swing.JOptionPane;
@@ -32,10 +33,17 @@ public final class UserApp {
             return;
         }
         var link = new ReconnectingUserService(config);
-        Runtime.getRuntime().addShutdownHook(new Thread(link::close, "close-link"));
+        var encrypted = new EncryptingUserService(link.service());
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            encrypted.close();
+            link.close();
+        }, "close-link"));
         SwingUtilities.invokeLater(() -> {
-            var frame = new UserFrame(link.service());
-            link.onEvent(frame::onServerEvent);
+            var frame = new UserFrame(encrypted.service());
+            link.onEvent(event -> {
+                encrypted.onEvent(event);
+                frame.onServerEvent(event);
+            });
             frame.setVisible(true);
         });
     }
