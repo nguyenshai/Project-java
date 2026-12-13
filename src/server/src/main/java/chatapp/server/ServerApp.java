@@ -64,8 +64,7 @@ public class ServerApp {
         ServiceRegistry registry = new ServiceRegistry();
         registry.register(AdminService.class, Role.ADMIN,
                 session -> new AdminServiceImpl(session, db, accounts, hub, guard));
-        registry.register(UserService.class, Role.USER,
-                session -> new UserServiceImpl(session, db, accounts, hub, guard));
+        registry.register(UserService.class, Role.USER, UserServiceImpl.factory(db, accounts, hub, guard));
         return registry;
     }
 

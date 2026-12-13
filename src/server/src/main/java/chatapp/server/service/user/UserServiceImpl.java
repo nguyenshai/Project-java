@@ -18,9 +18,11 @@ import chatapp.server.network.Role;
 import chatapp.server.network.Session;
 import chatapp.server.service.SignInGuard;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * The User service for one connection. A thin facade: the rules live in the helper classes of this package
@@ -35,14 +37,29 @@ public final class UserServiceImpl implements UserService {
     private final FriendOps friends;
     private final ChatOps chat;
     private final GroupOps groups;
+    private final PasswordReset passwordReset;
 
     /** {@code guard} is shared by every connection, so wrong tries are counted per IP address, not per connection. */
     public UserServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard) {
         this(session, db, accounts, hub, guard, FAILURE_DELAY_MS);
     }
 
+    /** Configured integrations and rate limits are shared across the server's connections. */
+    public static Function<Session, UserServiceImpl> factory(Db db, AccountDao accounts, EventHub hub,
+                                                             SignInGuard guard) {
+        PasswordReset reset = new PasswordReset(db, accounts, UserSettings.load().mailer(), Clock.systemUTC());
+        return session -> new UserServiceImpl(session, db, accounts, hub, guard, FAILURE_DELAY_MS, reset);
+    }
+
     /** For tests: no delay after a wrong try. */
     UserServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard, long failureDelayMs) {
+        this(session, db, accounts, hub, guard, failureDelayMs,
+                new PasswordReset(db, accounts, new SmtpMailer(null), Clock.systemUTC()));
+    }
+
+    private UserServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard,
+                            long failureDelayMs, PasswordReset passwordReset) {
+        this.passwordReset = passwordReset;
         this.session = session;
         this.account = new AccountOps(session, db, accounts, guard, failureDelayMs);
         this.friends = new FriendOps(session, db, hub);
@@ -132,7 +149,7 @@ public final class UserServiceImpl implements UserService {
     @Override public List<String> suggest(long chatId) { return List.of(); }
     @Override public List<Group> groups(String query) { return groups.groups(query); }
 
-    @Override public String resetPassword(String email) { throw notYet(); }
+    @Override public String resetPassword(String email) { return passwordReset.reset(email); }
     @Override public String improve(long chatId, String draft, String tone) { throw notYet(); }
     @Override public void reportSpam(long messageId, String reason) { throw notYet(); }
     @Override public Group group(long groupId) { return groups.group(groupId); }
