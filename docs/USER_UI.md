@@ -1,19 +1,26 @@
-# User UI (Version 1)
+# User UI (Version 2)
 
-Report task **T03** (UI) and **T07** (report section). Owner: **Nguyễn Sơn Hải**. Features **F01–F12**
-(`03-02-02-user-application.tex`), spec section "User subsystem" items 1–12.
+Owner **Nguyễn Sơn Hải**. The Swing User application covers **F01–F12**.
 
 ## Run it
 
+Build the modules and start the server as described in [SERVER_GUIDE.md](SERVER_GUIDE.md).
+Run the User client from the repository root so it reads the local, ignored `chatapp.properties` file.
+
 ```powershell
-.\mvnw.cmd -pl src/user-client -am test       # 25 cases: UserUiTest (23) + SearchResultsTest (2)
+.\mvnw.cmd verify
 java -cp "src/user-client/target/classes;src/common/target/classes" chatapp.user.UserApp
 ```
 
-Sign in as `mayachen` / `chatapp123`. Every sample account uses the same password.
-`linhng`, `owentran` and `ryanh` are locked, so they show the lock error. You can also create a new account on Register.
-The sample data is the same data set as the Admin client's `PreviewData` (see "Sample data" below).
-Data lives in memory: changes last until the window closes.
+Sign in as `mayachen` with the sample password `chatapp123`. The server stores changes in PostgreSQL.
+Use the `--preview` argument for the offline UI with test data in memory. The preview resets when the window closes.
+
+Group encryption is pending on the server-backed client. Existing encrypted messages require a client with the
+group keys. SMTP and the OpenAI-compatible endpoint are optional runtime settings. The test suite uses local
+doubles for both providers.
+
+The [V2 User guide](report-v2/sections/06-user-guide.tex) includes server-backed Swing images.
+[Git history evidence](../git/commit-nguyen-son-hai-v2.png) shows the User commits on `hai`.
 
 ## Decisions
 
@@ -22,11 +29,11 @@ Data lives in memory: changes last until the window closes.
 | Navigation | Sidebar with four pages: **Chat, Group** (Messages), **Friend** (People), **Account** (Settings). Each feature lives on exactly one page. Other pages only *link* to it through `Navigator` (e.g. "Create group" on Friend opens the Group page's create form). |
 | Sign in, Register, Forgot password | A pre-login flow outside the sidebar. Separate from the Admin Sign in page, in a separate app. Register signs the new account in right away. |
 | Group messaging (12f) | On the **Chat** page, which lists private and group conversations together (one `Conversation` table in the ERD). The Group page only manages groups. |
-| Interactivity | Same as Admin: navigable screens backed by an in-memory `PreviewServer`. Actions change the preview state. Covered by `UserUiTest`. |
+| Interactivity | Screens call `UserService`. The runtime uses `ReconnectingUserService` over TCP. `PreviewServer` provides UI test data. |
 | Visual style | The Admin look (colors, fonts, widgets, sidebar) with English labels, built from the Figma User pages. |
 | Design source | Figma file `maCogjZs9eOOhfkxsOZoIU`, pages `user - Pre-login` (129:929), `user - Chat` (129:930), `user - Group` (129:931), `user - Friend` (129:932), `user - Account` (129:933): 43 screens (synced 18/11/2026: Sign in naming, Locked pills, Sent / Waiting / Delivered labels, the "Private chat · Locked account" screen), plus shared components in `user - Chat › 00 · Shared user components`. The 28 icons were exported from that frame. |
 | Period / time | Messages and history show timestamps. No year filter on User pages. The preview clock is fixed at `2026-11-11 12:00`, as in Admin. |
-| Simulated in V1 | Live delivery, the reset email, the AI assistant (canned replies and rule-based rewrite) and group encryption (a flag) are simulated. V2 replaces them with the server, SMTP and an LLM. |
+| Events | Message, delivery, group and friend events refresh the open screen on the Swing event dispatch thread. An account lock, delete or disconnect returns to sign-in. |
 
 ## Feature → page map (one page per feature)
 
@@ -69,13 +76,12 @@ Data lives in memory: changes last until the window closes.
 - **Register (A4–A5):** username, full name, email, gender, date of birth (optional, YYYY-MM-DD), address (optional),
   password (at least 8 characters), confirm. The server returns every failed field at once and the page marks them
   all: username or email taken, invalid email or date, short or mismatched password, no gender.
-- **Forgot password (A6–A7):** email → "Check your email" with the generated `Views.Email` (from, to, subject,
-  body with the new random password).
+- **Forgot password (A6–A7):** submit the email and check the inbox for a temporary password. The confirmation
+  shows the recipient address. A failed SMTP send keeps the old password.
 
 ### Main shell (`ui/UserFrame`)
 The sidebar has the brand, sections Messages / People / Settings, the signed-in user (avatar and name) and **Sign Out**
-(asks to confirm, then returns to Sign in). It opens on **Chat**. One `PreviewServer` lives as long as the window, so a
-registered account can sign in again after Sign Out.
+(asks to confirm, then returns to Sign in). It opens on **Chat**. Signing out keeps the TCP connection available for another sign-in.
 
 ### Chat page (`ui/chat`)
 - **Left column:** "Search all messages" (F11g; replaces the list with results, "n results in m conversations",
@@ -100,9 +106,9 @@ registered account can sign in again after Sign Out.
 - **List (G1):** search by name and an "All roles / Group admin / Member" filter. Columns: Group name, Members, My role,
   Encryption, Created, ›. Button **Create group**.
 - **Create group (G2–G3):** group name, member search with suggestions (**Add**), chips with ×. With no other
-  member it shows "Add at least one other member." (rule in `PreviewServer`).
+  member it shows "Add at least one other member." The production service enforces the same rule.
 - **Detail (G4–G9):** **Open chat**, **Rename** (dialog), the meta line (created, creator, members, my role),
-  the Encrypted group card with a toggle (admins only, confirm dialog), and **Add member** (search dialog). Members table:
+  the Encrypted group card, and **Add member** (search dialog). Rename and add require a group admin. Members table:
   Member, Group role, Status, Joined, then **Make admin** / **Admin** and **Remove** (confirm). For non-admins these are
   disabled with "Only group admins can …", and an info banner explains why. A locked member shows **Locked** in the
   Status column: a group admin sees only **Remove** for them, other members see "Account locked". Removing sets
@@ -135,10 +141,9 @@ Tabs show counts: **Friends (n) · Online (n) · Requests (n) · Find people**. 
 ```text
 chatapp.user
 ├── UserApp                      main(): shows UserFrame
+├── net/ ReconnectingUserService  RPC connection and event forwarding
 ├── preview/
-│   ├── Views                    records + Relation, Access and Delivery enums
-│   ├── ServiceException         user-fixable error; can name failed form fields (fieldErrors) and carry a Code
-│   ├── PreviewServer            in-memory "server": every page calls only this; all rules live here
+│   ├── PreviewServer            in-memory UserService for previews and UI tests
 │   └── SampleData               the shared sample data set (same as Admin PreviewData)
 └── ui/
     ├── UserFrame                CardLayout Auth ↔ Workspace; createContent(), createContent(server, onSignOut), createAuth(server, onSignIn)
@@ -160,11 +165,11 @@ chatapp.user
 - **Icons:** `src/user-client/src/main/resources/images/user/`: 28 Lucide icons exported from the Figma icon frame
   (`chat`, `group`, `friend`, `account` with `-active` variants, `brand`, `exit`, `search`, `lock`, `send`,
   `sparkles`, `flag`, `trash`, …) plus `sort` copied from Admin.
-- **`PreviewServer` API** (V2 swaps in a TCP client behind the same calls):
-  `signIn, signOut, register, resetPassword → Email, me, updateProfile, changePassword`;
+- **Shared `UserService` API** (the User DTOs and field errors also live in `common`):
+  `signIn, signOut, register, resetPassword → email address, me, updateProfile, changePassword`;
   `friends(q), online(q), requests(q), sent(), accept, acceptFrom, decline, unfriend, block, findPeople(q), sendRequest`;
   `chats(q), chat(id), chatWith(personId), messages(chatId), send, delete(chatId, ids), clearHistory, search(chatId, q),
-  searchAll(q), suggest(chatId), improve(chatId, draft, tone), reportSpam(messageId, reason), spamReports()`;
+  searchAll(q), suggest(chatId), improve(chatId, draft, tone), reportSpam(messageId, reason)`;
   `groups(q), group(id), createGroup(name, usernames), rename, addMember, makeAdmin, removeMember, setEncrypted`.
   Rules: lock and credential checks; block rules (no requests or chat either way; people who blocked me are hidden);
   locked accounts (no chat, friend request, accept, block, group add or make admin; others can only unfriend them,
@@ -181,10 +186,9 @@ chatapp.user
 - **Untrusted text:** Swing renders label or button text that starts with `<html>` as HTML. `Ui.label`, `Ui.button`,
   `Ui.checkbox` and `Ui.pill` set `html.disable` (`Ui.plain`), so names, group names and message previews are shown
   literally. The two places that build HTML on purpose (message bubbles, search snippets) escape the text first.
-- **Search:** server search and the result highlight share one case-insensitive matcher
-  (`PreviewServer.indexOfIgnoreCase`), so highlight positions never drift. Each keystroke in the in-chat search
-  calls the server once.
-- **Sample data:** one data set shared with the Admin client (`chatapp.admin.ui.preview.PreviewData`): the same 14
+- **Search:** PostgreSQL matches case-insensitively with literal wildcard characters. Swing highlights the
+  matching text and scrolls to the chosen message.
+- **Preview sample data:** shared with the Admin preview (`chatapp.admin.ui.preview.PreviewData`): the same 14
   accounts, created dates, locked accounts, friendships, groups (creator, members, roles, joined dates), messages and
   spam reports. Change both files together. Signed-in user Maya Chen (@mayachen). Friends: Noah and Ava (online),
   Ethan (offline) and Linh (locked). Received requests from Sofia and Owen (locked); a sent request to Isabel. Maya
@@ -206,7 +210,7 @@ chatapp.user
 - Delete for me asks to confirm. Report spam lets the user choose one or more reasons.
 
 ## Tests (`src/user-client/src/test/java/chatapp/user/`)
-25 cases. `UserUiTest` has 23 in the `AdminUiTest` style (`UserFrame.createContent()`, click buttons by text, assert labels and table
+The module has 63 cases. `UserUiTest` has 23 in the `AdminUiTest` style (`UserFrame.createContent()`, click buttons by text, assert labels and table
 columns):
 - the sidebar opens all four pages;
 - login rejects empty, wrong and locked input and accepts valid input;
