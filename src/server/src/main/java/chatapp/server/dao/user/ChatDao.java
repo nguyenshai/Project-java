@@ -44,6 +44,8 @@ public final class ChatDao {
     }
 
     /** A waiting message that has just been delivered. */
+    public record ContextLine(long senderId, String text) {}
+
     public record Delivered(long conversationId, long senderId) {
     }
 
@@ -122,6 +124,34 @@ public final class ChatDao {
             ps.setLong(1, me);
             ps.setLong(2, chatId);
             return messageRows(ps);
+        }
+    }
+
+
+    public Optional<MessageRow> visibleMessage(Connection c, long me, long messageId) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT " + MESSAGE_COLUMNS + MESSAGE_FROM
+                + "WHERE m.id = ? AND me.left_at IS NULL AND " + VISIBLE)) {
+            ps.setLong(1, me);
+            ps.setLong(2, messageId);
+            return messageRows(ps).stream().findFirst();
+        }
+    }
+
+    /** Bounded plain-text context. The current group flag is checked again in this query. */
+    public List<ContextLine> recentPlain(Connection c, long me, long chatId, int limit) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT m.sender_id, m.content" + MESSAGE_FROM
+                + "WHERE m.conversation_id = ? AND me.left_at IS NULL AND NOT cv.is_encrypted "
+                + "AND m.key_version IS NULL AND " + VISIBLE + " ORDER BY m.sent_at DESC, m.id DESC LIMIT ?")) {
+            ps.setLong(1, me);
+            ps.setLong(2, chatId);
+            ps.setInt(3, limit);
+            List<ContextLine> rows = new ArrayList<>();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new ContextLine(rs.getLong("sender_id"), rs.getString("content")));
+                }
+            }
+            return rows;
         }
     }
 

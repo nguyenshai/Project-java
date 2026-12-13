@@ -47,4 +47,10 @@ final class UserSettings {
             };
         }
     }
+
+    Assistant assistant() {
+        // Leave time for the server to return a useful error before the User RPC times out.
+        return new LlmAssistant(new LlmSettings(properties.getProperty("llm.url"),
+                properties.getProperty("llm.model"), properties.getProperty("llm.api-key"), 8_000));
+    }
 }

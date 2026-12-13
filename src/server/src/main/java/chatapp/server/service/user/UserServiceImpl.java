@@ -1,7 +1,6 @@
 package chatapp.server.service.user;
 
 import chatapp.common.ServiceException;
-import chatapp.common.ServiceException.Code;
 import chatapp.common.dto.user.Views.Account;
 import chatapp.common.dto.user.Views.Chat;
 import chatapp.common.dto.user.Views.Group;
@@ -26,7 +25,7 @@ import java.util.function.Function;
 
 /**
  * The User service for one connection. A thin facade: the rules live in the helper classes of this package
- * ({@link AccountOps} for sign in, sign out, "who am I", register, profile and password). Everything else is still a stub.
+ * and execute their database work within the matching operation.
  */
 public final class UserServiceImpl implements UserService {
 
@@ -38,6 +37,8 @@ public final class UserServiceImpl implements UserService {
     private final ChatOps chat;
     private final GroupOps groups;
     private final PasswordReset passwordReset;
+    private final ChatExtras chatExtras;
+    private static final Assistant UNCONFIGURED_ASSISTANT = new LlmAssistant(null);
 
     /** {@code guard} is shared by every connection, so wrong tries are counted per IP address, not per connection. */
     public UserServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard) {
@@ -47,23 +48,26 @@ public final class UserServiceImpl implements UserService {
     /** Configured integrations and rate limits are shared across the server's connections. */
     public static Function<Session, UserServiceImpl> factory(Db db, AccountDao accounts, EventHub hub,
                                                              SignInGuard guard) {
-        PasswordReset reset = new PasswordReset(db, accounts, UserSettings.load().mailer(), Clock.systemUTC());
-        return session -> new UserServiceImpl(session, db, accounts, hub, guard, FAILURE_DELAY_MS, reset);
+        UserSettings settings = UserSettings.load();
+        PasswordReset reset = new PasswordReset(db, accounts, settings.mailer(), Clock.systemUTC());
+        Assistant assistant = settings.assistant();
+        return session -> new UserServiceImpl(session, db, accounts, hub, guard, FAILURE_DELAY_MS, reset, assistant);
     }
 
     /** For tests: no delay after a wrong try. */
     UserServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard, long failureDelayMs) {
         this(session, db, accounts, hub, guard, failureDelayMs,
-                new PasswordReset(db, accounts, new SmtpMailer(null), Clock.systemUTC()));
+                new PasswordReset(db, accounts, new SmtpMailer(null), Clock.systemUTC()), UNCONFIGURED_ASSISTANT);
     }
 
-    private UserServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard,
-                            long failureDelayMs, PasswordReset passwordReset) {
+    UserServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard,
+                            long failureDelayMs, PasswordReset passwordReset, Assistant assistant) {
         this.passwordReset = passwordReset;
         this.session = session;
         this.account = new AccountOps(session, db, accounts, guard, failureDelayMs);
         this.friends = new FriendOps(session, db, hub);
         this.chat = new ChatOps(session, db, hub);
+        this.chatExtras = new ChatExtras(session, db, chat, assistant);
         this.groups = new GroupOps(session, db, hub, accounts);
     }
 
@@ -141,26 +145,24 @@ public final class UserServiceImpl implements UserService {
         return LocalDate.now(Times.ZONE);
     }
 
-    // ======================================================================================================
-    // TODO H4-H10: replace. Temporary stubs: lists are empty, everything else says "not available yet".
-    // Delete each stub as its real method is written.
-    // ======================================================================================================
-
-    @Override public List<String> suggest(long chatId) { return List.of(); }
-    @Override public List<Group> groups(String query) { return groups.groups(query); }
-
     @Override public String resetPassword(String email) { return passwordReset.reset(email); }
-    @Override public String improve(long chatId, String draft, String tone) { throw notYet(); }
-    @Override public void reportSpam(long messageId, String reason) { throw notYet(); }
+
+    // ---- Chat assistant and moderation (F10, F11h) ----
+
+    @Override public List<String> suggest(long chatId) { return chatExtras.suggest(chatId); }
+    @Override public String improve(long chatId, String draft, String tone) { return chatExtras.improve(chatId, draft, tone); }
+    @Override public void reportSpam(long messageId, String reason) { chatExtras.report(messageId, reason); }
+
+    // ---- Groups (F12) ----
+
+    @Override public List<Group> groups(String query) { return groups.groups(query); }
     @Override public Group group(long groupId) { return groups.group(groupId); }
     @Override public Group createGroup(String name, Collection<String> usernames) { return groups.create(name, usernames); }
     @Override public Group rename(long groupId, String name) { return groups.rename(groupId, name); }
     @Override public Group addMember(long groupId, String username) { return groups.add(groupId, username); }
     @Override public Group makeAdmin(long groupId, long userId) { return groups.promote(groupId, userId); }
     @Override public Group removeMember(long groupId, long userId) { return groups.remove(groupId, userId); }
-    @Override public Group setEncrypted(long groupId, boolean encrypted) { throw new ServiceException("Encryption is not available yet."); }
-
-    private static ServiceException notYet() {
-        return new ServiceException(Code.SERVER, "This feature is not available yet.");
+    @Override public Group setEncrypted(long groupId, boolean encrypted) {
+        throw new ServiceException("Encryption is not available yet.");
     }
 }

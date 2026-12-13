@@ -263,7 +263,7 @@ final class ChatOps {
         return Access.OPEN;
     }
 
-    private static void refuseClosed(Access access) {
+    static void refuseClosed(Access access) {
         switch (access) {
             case YOU_BLOCKED, BLOCKED_YOU -> throw new ServiceException(CANT_MESSAGE);
             case LOCKED -> throw new ServiceException(LOCKED);
