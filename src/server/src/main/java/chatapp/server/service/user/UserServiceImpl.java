@@ -34,6 +34,7 @@ public final class UserServiceImpl implements UserService {
     private final AccountOps account;
     private final FriendOps friends;
     private final ChatOps chat;
+    private final GroupOps groups;
 
     /** {@code guard} is shared by every connection, so wrong tries are counted per IP address, not per connection. */
     public UserServiceImpl(Session session, Db db, AccountDao accounts, EventHub hub, SignInGuard guard) {
@@ -46,6 +47,7 @@ public final class UserServiceImpl implements UserService {
         this.account = new AccountOps(session, db, accounts, guard, failureDelayMs);
         this.friends = new FriendOps(session, db, hub);
         this.chat = new ChatOps(session, db, hub);
+        this.groups = new GroupOps(session, db, hub, accounts);
     }
 
     // ---- Account (F02): the rules live in AccountOps ----
@@ -128,18 +130,18 @@ public final class UserServiceImpl implements UserService {
     // ======================================================================================================
 
     @Override public List<String> suggest(long chatId) { return List.of(); }
-    @Override public List<Group> groups(String query) { return List.of(); }
+    @Override public List<Group> groups(String query) { return groups.groups(query); }
 
     @Override public String resetPassword(String email) { throw notYet(); }
     @Override public String improve(long chatId, String draft, String tone) { throw notYet(); }
     @Override public void reportSpam(long messageId, String reason) { throw notYet(); }
-    @Override public Group group(long groupId) { throw notYet(); }
-    @Override public Group createGroup(String name, Collection<String> usernames) { throw notYet(); }
-    @Override public Group rename(long groupId, String name) { throw notYet(); }
-    @Override public Group addMember(long groupId, String username) { throw notYet(); }
-    @Override public Group makeAdmin(long groupId, long userId) { throw notYet(); }
-    @Override public Group removeMember(long groupId, long userId) { throw notYet(); }
-    @Override public Group setEncrypted(long groupId, boolean encrypted) { throw notYet(); }
+    @Override public Group group(long groupId) { return groups.group(groupId); }
+    @Override public Group createGroup(String name, Collection<String> usernames) { return groups.create(name, usernames); }
+    @Override public Group rename(long groupId, String name) { return groups.rename(groupId, name); }
+    @Override public Group addMember(long groupId, String username) { return groups.add(groupId, username); }
+    @Override public Group makeAdmin(long groupId, long userId) { return groups.promote(groupId, userId); }
+    @Override public Group removeMember(long groupId, long userId) { return groups.remove(groupId, userId); }
+    @Override public Group setEncrypted(long groupId, boolean encrypted) { throw new ServiceException("Encryption is not available yet."); }
 
     private static ServiceException notYet() {
         return new ServiceException(Code.SERVER, "This feature is not available yet.");

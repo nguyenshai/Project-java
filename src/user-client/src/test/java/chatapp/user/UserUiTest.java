@@ -425,8 +425,8 @@ class UserUiTest {
         assertThrows(ServiceException.class, () -> server.removeMember(study.id(), sofia));
         assertThrows(ServiceException.class, () -> server.makeAdmin(study.id(), noah));
         assertThrows(ServiceException.class, () -> server.setEncrypted(study.id(), false));
-        assertEquals("Study Group", server.rename(study.id(), "Study Group").name(), "any member can rename");
-        assertEquals(5, server.addMember(study.id(), "avab").members().size(), "any member can add");
+        assertThrows(ServiceException.class, () -> server.rename(study.id(), "Study Group"));
+        assertThrows(ServiceException.class, () -> server.addMember(study.id(), "avab"));
 
         Group project = server.groups("Project").getFirst();
         long ethan = project.members().stream().filter(m -> m.username().equals("ethanp")).findFirst().orElseThrow().userId();
@@ -449,7 +449,9 @@ class UserUiTest {
             button(shell, "Group").doClick(0);
             RowTable list = all(shell, RowTable.class).getFirst();
             list.open(2); // Java Study Group: Maya is a member
-            assertTrue(hasText(shell, "Only group admins can make admins, remove members or change encryption."));
+            assertTrue(hasText(shell, "Only group admins can change the name, members or encryption."));
+            assertFalse(button(shell, "Rename").isEnabled());
+            assertFalse(button(shell, "Add member").isEnabled());
             assertTrue(buttons(shell, "Remove").stream().noneMatch(JButton::isEnabled));
             assertTrue(all(shell, JToggleButton.class).stream().filter(t -> !(t instanceof JCheckBox)).noneMatch(JToggleButton::isEnabled));
 

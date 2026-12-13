@@ -548,20 +548,20 @@ public final class PreviewServer implements UserService {
         return group(conv, me);
     }
 
-    /** F12b. Any member can rename. */
+    /** F12b. Group admins only. */
     @Override
     public Group rename(long groupId, String name) {
-        Conv conv = memberGroup(groupId);
+        Conv conv = adminGroup(groupId, "Only group admins can rename groups.");
         if (blank(name)) throw new ServiceException("name", "Enter a group name.");
         if (name.strip().length() > MAX_GROUP_NAME) throw new ServiceException("name", "Use at most " + MAX_GROUP_NAME + " characters.");
         conv.name = name.strip();
         return group(conv, meId());
     }
 
-    /** F12c. Any member can add people, but not a locked account. Someone removed earlier rejoins as a member. */
+    /** F12c. Group admins can add people with active accounts. Someone removed earlier rejoins as a member. */
     @Override
     public Group addMember(long groupId, String username) {
-        Conv conv = memberGroup(groupId);
+        Conv conv = adminGroup(groupId, "Only group admins can add members.");
         long me = meId();
         User user = byUsername(trim(username).replaceFirst("^@", ""));
         if (user == null) throw new ServiceException("No account uses @" + trim(username).replaceFirst("^@", "") + ".");

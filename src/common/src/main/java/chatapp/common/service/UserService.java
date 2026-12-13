@@ -133,10 +133,10 @@ public interface UserService {
     /** F12a. Needs a name and at least one other existing username; I become the group admin. */
     Group createGroup(String name, Collection<String> usernames);
 
-    /** F12b. Any member can rename. */
+    /** F12b. Group admins only. */
     Group rename(long groupId, String name);
 
-    /** F12c. Any member can add people, but not a locked account. */
+    /** F12c. Group admins can add people with active accounts. */
     Group addMember(long groupId, String username);
 
     /** F12d. Group admins only; a locked member can only be removed. */

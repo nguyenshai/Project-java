@@ -16,8 +16,7 @@ import javax.swing.*;
 import java.awt.*;
 
 /**
- * Group detail (Figma G4–G9): Rename (F12b) and Add member (F12c) for every member; Make admin
- * (F12d), Remove (F12e) and the Encryption toggle (F12g) for group admins only. For other members
+ * Group detail (Figma G4–G9): group admins manage the name, members and encryption. For other members
  * those controls are disabled and say why. "Open chat" links to the Chat page.
  */
 final class GroupDetail {
@@ -45,16 +44,18 @@ final class GroupDetail {
             return;
         }
         long myId = host.server.me().id();
+        JButton rename = Ui.button("Rename", Ui.Style.SECONDARY, "edit", () -> rename(g));
+        if (!g.meAdmin()) Ui.disabled(rename, "Only group admins can rename groups.");
         JPanel page = host.newPage(g.name(),
-            Ui.button("Open chat", Ui.Style.PRIMARY, "chat", () -> host.nav.openChat(g.id())),
-            Ui.button("Rename", Ui.Style.SECONDARY, "edit", () -> rename(g)));
+            Ui.button("Open chat", Ui.Style.PRIMARY, "chat", () -> host.nav.openChat(g.id())), rename);
         host.backTo(page);
         Ui.add(page, Ui.muted("Created " + Ui.date(g.createdAt()) + "   ·   Created by " + g.creatorName() + "   ·   "
             + g.members().size() + " members   ·   " + (g.meAdmin() ? "You are a group admin" : "You are a member")));
-        if (!g.meAdmin()) Ui.add(page, Ui.banner(Ui.Banner.INFO, "Only group admins can make admins, remove members or change encryption."));
+        if (!g.meAdmin()) Ui.add(page, Ui.banner(Ui.Banner.INFO, "Only group admins can change the name, members or encryption."));
         Ui.add(page, encryption(g));
 
         JButton add = Ui.button("Add member", g.meAdmin() ? Ui.Style.PRIMARY : Ui.Style.SECONDARY, "plus", () -> addMember(g));
+        if (!g.meAdmin()) Ui.disabled(add, "Only group admins can add members.");
         Ui.add(page, Ui.header(Ui.label("Members", 18, true), add));
         RowTable table = new RowTable(56, Column.grow("Member", 3), Column.grow("Group role", 1.4),
             Column.grow("Status", 1.1), Column.grow("Joined", 1.3), Column.fixed("", 240));
