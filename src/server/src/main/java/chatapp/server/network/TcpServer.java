@@ -77,6 +77,7 @@ public final class TcpServer implements AutoCloseable {
             ObjectInputStream in = Wire.input(socket.getInputStream());
             socket.setSoTimeout(0);
             session = new Session(out, socket, hub, socket.getInetAddress().getHostAddress());
+            session.queueEvents();
             open.add(session);
             while (session.isOpen()) {
                 Object message = Wire.read(in);

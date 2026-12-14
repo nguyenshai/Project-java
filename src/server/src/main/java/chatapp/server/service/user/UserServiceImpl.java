@@ -56,6 +56,7 @@ public final class UserServiceImpl implements UserService {
         UserSettings settings = UserSettings.load();
         PasswordReset reset = new PasswordReset(db, accounts, settings.mailer(), Clock.systemUTC());
         Assistant assistant = settings.assistant();
+        hub.onDisconnect(new FriendOps(null, db, hub)::presenceChanged); // a closed app never calls signOut
         return session -> new UserServiceImpl(session, db, accounts, hub, guard, FAILURE_DELAY_MS, reset, assistant);
     }
 

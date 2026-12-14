@@ -87,6 +87,30 @@ class FriendsTest extends DbTestBase {
         return serviceFor(s);
     }
 
+    @Test
+    void aDroppedConnectionTellsFriendsThePersonWentOffline() throws Exception {
+        var factory = UserServiceImpl.factory(db, accounts, hub, new SignInGuard());
+        U watcher = person();
+        U leaver = person();
+        befriend(watcher, leaver);
+        var bytes = new ByteArrayOutputStream();
+        Session listening = new Session(new ObjectOutputStream(bytes), () -> { }, hub, "local");
+        listening.signIn(watcher.id(), Role.USER);
+        factory.apply(listening);
+
+        leaver.session().close();                       // the app was closed: no signOut call
+
+        var events = new java.util.ArrayList<ServerEvent>();
+        try (var in = new java.io.ObjectInputStream(new java.io.ByteArrayInputStream(bytes.toByteArray()))) {
+            while (true) {
+                events.add((ServerEvent) in.readObject());
+            }
+        } catch (java.io.EOFException end) {
+            // all read
+        }
+        assertEquals(List.of(new ServerEvent(ServerEvent.Type.PRESENCE, leaver.id())), events);
+    }
+
     private static void befriend(U a, U b) {
         a.svc().sendRequest(b.id());
         b.svc().acceptFrom(a.id());

@@ -7,11 +7,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.LongConsumer;
 
 /** Knows which sessions belong to which account and pushes {@link ServerEvent}s to them. */
 public final class EventHub {
 
     private final Map<Long, Set<Session>> sessions = new ConcurrentHashMap<>();
+    private final List<LongConsumer> disconnectListeners = new CopyOnWriteArrayList<>();
 
     void register(long accountId, Session session) {
         sessions.computeIfAbsent(accountId, id -> ConcurrentHashMap.newKeySet()).add(session);
@@ -24,6 +27,17 @@ public final class EventHub {
         });
     }
 
+    /** Called when an account's last connection closes while still signed in (app closed, network lost, locked). */
+    public void onDisconnect(LongConsumer listener) {
+        disconnectListeners.add(listener);
+    }
+
+    void disconnected(long accountId) {
+        for (LongConsumer listener : disconnectListeners) {
+            listener.accept(accountId);
+        }
+    }
+
     public boolean isOnline(long accountId) {
         return sessions.containsKey(accountId);
     }
@@ -31,7 +45,7 @@ public final class EventHub {
     /** Sends the event to every open session of the account. */
     public void publish(long accountId, ServerEvent event) {
         for (Session s : snapshot(accountId)) {
-            s.send(event);
+            s.post(event);
         }
     }
 
@@ -44,8 +58,8 @@ public final class EventHub {
     /** Tells the account why, then closes all its sessions (after a lock or a delete). */
     public void kick(long accountId, ServerEvent event) {
         for (Session s : snapshot(accountId)) {
-            s.send(event);
-            s.close();
+            s.post(event);
+            s.closeAfterQueued();
         }
     }
 

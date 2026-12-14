@@ -1,5 +1,10 @@
 package chatapp.server.network;
 
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.time.Duration;
+import chatapp.common.net.ServerEvent;
 import chatapp.common.net.Wire;
 
 import java.io.Closeable;
@@ -35,6 +40,61 @@ public final class Session implements AutoCloseable {
         this.link = link;
         this.hub = hub;
         this.address = address;
+    }
+
+    /** Events waiting to be written before the client is taken for dead. */
+    static final int MAX_QUEUED = 1000;
+    private static final Duration KICK_WAIT = Duration.ofSeconds(2);
+    private static final Object CLOSE = new Object();
+
+    // A lock, not synchronized: a blocked virtual thread would otherwise hold on to its carrier thread.
+    private final ReentrantLock writing = new ReentrantLock();
+    private volatile BlockingQueue<Object> queue; // null: events are written on the publisher's thread
+    private volatile Thread writer;
+
+    /**
+     * From now on {@link #post} only queues the event and a thread of this session writes it, so a client that
+     * stops reading cannot hold up whoever published it. Call once, before the session is signed in.
+     */
+    void queueEvents() {
+        queue = new ArrayBlockingQueue<>(MAX_QUEUED);
+        writer = Thread.ofVirtual().name("events").start(this::writeQueued);
+    }
+
+    /** Sends an event without waiting for the client. A client too far behind is disconnected. */
+    void post(ServerEvent event) {
+        if (queue == null) {
+            send(event);
+        } else if (!closed.get() && !queue.offer(event)) {
+            close();
+        }
+    }
+
+    /** Closes once what is already queued has gone out, or after a short wait if the client is not reading. */
+    void closeAfterQueued() {
+        if (queue != null && queue.offer(CLOSE)) {
+            try {
+                writer.join(KICK_WAIT);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        close();
+    }
+
+    private void writeQueued() {
+        try {
+            while (!closed.get()) {
+                Object next = queue.take();
+                if (next == CLOSE) {
+                    close();
+                } else {
+                    send(next);
+                }
+            }
+        } catch (InterruptedException e) {
+            // closed while waiting for the next event
+        }
     }
 
     /** The client's IP address ("local" for sessions made in tests). */
@@ -99,8 +159,11 @@ public final class Session implements AutoCloseable {
             return;
         }
         try {
-            synchronized (out) {
+            writing.lock();
+            try {
                 Wire.write(out, message);
+            } finally {
+                writing.unlock();
             }
         } catch (IOException e) {
             close();
@@ -112,11 +175,19 @@ public final class Session implements AutoCloseable {
         if (!closed.compareAndSet(false, true)) {
             return;
         }
+        long dropped = role == null ? 0 : accountId;
         signOut();
+        if (dropped != 0 && !hub.isOnline(dropped)) {
+            hub.disconnected(dropped);
+        }
         try {
-            link.close();
+            link.close(); // also frees a writer stuck on a client that stopped reading
         } catch (IOException ignored) {
             // already closed
+        }
+        Thread events = writer;
+        if (events != null && events != Thread.currentThread()) {
+            events.interrupt();
         }
     }
 }
