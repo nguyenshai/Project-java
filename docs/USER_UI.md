@@ -1,4 +1,4 @@
-# User UI (Version 2)
+# User UI
 
 Owner **Nguyễn Sơn Hải**. The Swing User application covers **F01–F12**.
 
@@ -14,13 +14,15 @@ java -cp "src/user-client/target/classes;src/common/target/classes" chatapp.user
 
 Sign in as `mayachen` with the sample password `chatapp123`. The server stores changes in PostgreSQL.
 Use the `--preview` argument for the offline UI with test data in memory. The preview resets when the window closes.
+The app opens even when the server is not running and connects at the first call.
 
 The server-backed User app unlocks encrypted groups locally. Group administrators can enable encryption,
 share keys with new members and rotate the group key on removal. Search decrypts on the client and reporting
 an encrypted message sends a readable copy after confirmation. A password reset can leave earlier messages
 unreadable when the new identity has no share for their key version.
 
-SMTP and the OpenAI-compatible endpoint are optional runtime settings. The test suite uses local doubles for both providers.
+SMTP and the AI endpoint are optional server settings (see [SERVER_GUIDE.md](SERVER_GUIDE.md) section 3). The tests use
+local stand-ins for both.
 
 The [V2 User guide](report-v2/sections/06-user-guide.tex) includes server-backed Swing images.
 [Git history evidence](../git/commit-nguyen-son-hai-v2.png) shows the User commits on `hai`.
@@ -65,8 +67,8 @@ The [V2 User guide](report-v2/sections/06-user-guide.tex) includes server-backed
 | 11h | F11 | LLM suggest / rewrite | **Chat** → Suggest (Insert) / Improve (Friendly, Formal, Shorter; Replace draft) |
 | 12f | F12 | Group chat | **Chat** (group conversations; lock badge when encrypted) |
 | 12a | F12 | Create group with ≥1 other username | **Group** → Create group |
-| 12b | F12 | Rename group | **Group** → detail → Rename (any member) |
-| 12c | F12 | Add member | **Group** → detail → Add member (any member) |
+| 12b | F12 | Rename group | **Group** → detail → Rename (admins only) |
+| 12c | F12 | Add member | **Group** → detail → Add member (admins only) |
 | 12d | F12 | Make member a group admin | **Group** → detail → Make admin (admins only) |
 | 12e | F12 | Remove member, admins only | **Group** → detail → Remove (admins only) |
 | 12g | F12 | Group encryption | **Group** → detail → Encrypted group toggle (admins only, with confirm) |
@@ -104,6 +106,9 @@ The sidebar has the brand, sections Messages / People / Settings, the signed-in 
   Original vs Improved, **Keep original**, **Try again**, **Replace draft**), **Send**. Errors (empty draft,
   "The AI assistant can't read encrypted conversations." for both Suggest and Improve) show above the field.
   In a closed private chat (blocked either way, or a locked account) a grey bar explains why instead of the composer.
+- **Live updates:** a new event reloads the open chat without moving the reading position (unless at the bottom) and
+  without taking the cursor out of the message box.
+- **Limits:** a chat shows its newest 2,000 messages; a search lists the newest 200 matches.
 
 ### Group page (`ui/group`)
 - **List (G1):** search by name and an "All roles / Group admin / Member" filter. Columns: Group name, Members, My role,
@@ -147,7 +152,7 @@ chatapp.user
 ├── net/ ReconnectingUserService  RPC connection and event forwarding
 ├── crypto/ EncryptingUserService, GroupCrypto  client-side encryption and key sharing
 ├── preview/
-│   ├── PreviewServer            in-memory UserService for previews and UI tests
+│   ├── PreviewServer            in-memory UserService for --preview and UI tests
 │   └── SampleData               the shared sample data set (same as Admin PreviewData)
 └── ui/
     ├── UserFrame                CardLayout Auth ↔ Workspace; createContent(), createContent(server, onSignOut), createAuth(server, onSignIn)
@@ -157,7 +162,7 @@ chatapp.user
     ├── group/   GroupPage, CreateGroupForm, GroupDetail
     ├── friend/  FriendPage
     ├── account/ AccountPage
-    └── shared/  Ui, Screen (copied from Admin and extended), RowTable, Form, Dialogs
+    └── shared/  Ui, Screen (copied from Admin and extended), Background, RowTable, Form, Dialogs, TextSearch
 ```
 
 - **Shared look:** `Ui` and `Screen` are copied from `src/admin-client/.../ui/shared/`, because `common` stays
@@ -179,8 +184,8 @@ chatapp.user
   locked accounts (no chat, friend request, accept, block, group add or make admin; others can only unfriend them,
   decline their requests and, as group admin, remove them); the AI assistant is refused in encrypted and closed chats;
   a group always has at least `MIN_GROUP_SIZE` = 2 people (create needs ≥1 other member; Remove is refused, and
-  disabled in Group detail, when only two are left); admin-only make admin, remove and encryption; any member renames
-  or adds; removal sets `leftAt` (one `ConversationMember` row per person); per-user history hiding (hidden message ids
+  disabled in Group detail, when only two are left); only group admins rename, add, make admin, remove and change
+  encryption; removal sets `leftAt` (one `ConversationMember` row per person); per-user history hiding (hidden message ids
   and a history-cleared time, as in the report ERD); messages to an offline user are delivered when they sign in.
 - **Delivery status:** only `deliveredAt` is stored (ERD `Message.deliveredAt`). A private message gets
   `deliveredAt = sentAt` if the recipient is online, or the time they next sign in. `Message.delivery()` derives
@@ -214,8 +219,8 @@ chatapp.user
 - Delete for me asks to confirm. Report spam lets the user choose one or more reasons.
 
 ## Tests (`src/user-client/src/test/java/chatapp/user/`)
-The module has 65 cases. `UserUiTest` has 23 in the `AdminUiTest` style (`UserFrame.createContent()`, click buttons by text, assert labels and table
-columns):
+`UserUiTest` follows the `AdminUiTest` style (`UserFrame.createContent()`, click buttons by text, assert labels and
+table columns):
 - the sidebar opens all four pages;
 - login rejects empty, wrong and locked input and accepts valid input;
 - register marks every failed field, then signs the new account in;
@@ -239,18 +244,17 @@ columns):
 - losing access to the open chat (e.g. removed from the group) closes it with "You are no longer in this
   conversation." instead of a silent empty pane.
 
-`ui/chat/SearchResultsTest` (2) checks the search highlight: every match, case-insensitive, escaped, and no drift for
+Other tests cover sign-in off the Swing thread, server events, chat refresh, reconnecting, group cryptography,
+encrypted search and `Views` serialization.
+
+`ui/chat/SearchResultsTest` checks the search highlight: every match, case-insensitive, escaped, and no drift for
 characters such as "İ" that grow when lower-cased.
 
-## Report and screenshots (T07): done
-- 15 screenshots at 1280×800, captured from the running `UserFrame`, in `docs/report version 1/images/user-swing-*.png`:
-  `login`, `register`, `forgot-password`, `chat`, `chat-select`, `chat-search`, `chat-llm`, `chat-locked`, `group`,
-  `group-detail`, `group-create`, `friend`, `friend-requests`, `find-people`, `account`.
-- `03-02-02-user-application.tex`: navigation paragraph, screen table (`tab:user-screen-map`, Figma links per page)
-  and 9 figures. `02-task-assignment.tex`: T03 and T07 result rows and both contributions (50% each).
-- Update the screenshots whenever visible User UI changes.
+## Screenshots
+The V2 report's images are in `docs/report-v2/images/user-swing-*.png`, captured at 1280×800 from the running app.
+Re-capture them whenever visible User UI changes. Figma links per page are in the V1 report
+(`03-02-02-user-application.tex`).
 
 ## Verification
-- `.\mvnw.cmd -pl src/user-client -am test` passes (25), and `.\mvnw.cmd verify` is green for all modules.
-- Run `UserApp` and walk every row of the feature map above.
-- Every F01–F12 code in the report's screen table points to a screenshot.
+- `.\mvnw.cmd -pl src/user-client -am test`
+- Run `UserApp` against the server and walk every row of the feature map above.

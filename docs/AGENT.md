@@ -30,12 +30,13 @@ Both members share the DB design and the script. Each member must commit their o
 
 | Path | Content |
 | --- | --- |
-| `docs/SERVER_GUIDE.md` | V2 server and network guide: DB setup, `chatapp.properties`, tests, `RpcClient`, adding a service, wire rules, sign-in limit |
+| `docs/SERVER_GUIDE.md` | Server and network guide: DB setup, `chatapp.properties`, tests, `RpcClient`, adding a service, wire and data rules, limits |
 | `docs/ADMIN_UI.md` | Admin UI reference: structure, spec map, test contract, known issues |
-| `docs/UI_PLAN.md` | V1 UI plan by report task (T01–T09), by date (history; V2 tasks are in `.claude/tasks_*.md`) |
+| `.claude/tasks.md` | Decisions and remaining work |
 | `chatapp.properties.example` | Template for the one runtime config file `chatapp.properties` (gitignored: server address, DB, mail, LLM) |
 | `docs/USER_UI.md` | User UI reference (as built): pre-login flow, Chat / Group / Friend / Account pages, feature → page map, rules, tests |
-| `docs/report version 1/main.tex` | Report (English LaTeX). Keep `config/ cover/ sections/ images/` beside it |
+| `docs/report version 1/main.tex` | V1 report, submitted (do not edit) |
+| `docs/report-v2/main.tex` | V2 report. Keep `config/ cover/ sections/ images/` beside it |
 | `docs/report version 1/images/ERD-chatapp-v1.drawio` | ERD source (16 entities) |
 | `script/` | `create_database.sql` (schema, follows the ERD), `sample_data.sql` (shared sample data, edited by hand), `README.md` (how to run, formats) |
 | `git/` | Commit screenshots for submission (not `.git/`) |
@@ -80,12 +81,11 @@ applies "khoảng thời gian" in the spec. Charts always show 12 months.
   submitted report. The spec (`Final Project.pdf`) sets no report language. Member names keep their Vietnamese
   spelling. Section files and LaTeX labels use English names (e.g. `03-02-02-user-application.tex`, `tab:user-features`).
 - **Swing:** build on `shared/Ui` (colors, fonts, widgets) and `shared/Screen`. Do not style components ad hoc.
-- **Service interfaces are the seam:** admin screens call `AdminService` only; in the app it is the server (through
-  `AdminClient`), in tests `PreviewAdminService` over `PreviewData`. The User client still reads
-  `chatapp.user.preview` and will move to a `UserService` the same way.
+- **Service interfaces are the seam:** screens call `AdminService` or `UserService` only. In the apps that is the
+  server; in tests it is `PreviewAdminService` over `PreviewData`, or `PreviewServer` over `SampleData`.
 - **One sample data set:** Admin `PreviewData` and User `SampleData` describe the same people, locks, friendships,
   groups, messages and spam reports. Change both together, then re-capture the affected screenshots.
 - **Tests find UI by text.** Renaming a button, tab or column header means updating tests, the report and screenshots together.
-- **When visible UI changes:** re-capture the screenshot at 1280×800 into `docs/report version 1/images/`
-  (`admin-swing-*.png`, `user-swing-*.png`) and update the report's screen table.
+- **When visible UI changes:** re-capture the screenshot at 1280×800 into `docs/report-v2/images/`
+  and update the V2 report where it describes that screen.
 - Commit messages: imperative, and mention F-codes or T-codes where relevant. Do not commit or push unless asked.

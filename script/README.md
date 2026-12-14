@@ -87,14 +87,14 @@ about 2000 app opens and 700 sign-ins.
 - "Contains" searches must be written as `lower(col) LIKE '%' || lower(?) || '%'` to use the trigram indexes
   (`ILIKE` does not use them).
 
-## Notes for the server (Version 2)
+## Notes for the server
 
-- The JDBC driver sends the JVM time zone when it connects, which overrides the database default. Run
-  `SET TIME ZONE 'Asia/Ho_Chi_Minh'` on every new connection (or start the JVM with `-Duser.timezone=Asia/Ho_Chi_Minh`),
-  otherwise yearly and monthly reports split at the wrong midnight.
-- Database credentials come from `application-local.properties` or environment variables, never from a committed file.
+- The JDBC driver sends the JVM time zone when it connects, which overrides the database default. The server forces
+  `Asia/Ho_Chi_Minh`; any other tool that writes to the database must do the same, otherwise yearly and monthly
+  reports split at the wrong midnight.
+- Database credentials come from the gitignored `chatapp.properties`, never from a committed file.
 
-## Formats the server and clients must use (all binary values Base64)
+## Formats the server and clients use (all binary values Base64)
 
 | Value | Format |
 | --- | --- |

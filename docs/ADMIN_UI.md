@@ -3,10 +3,11 @@
 Swing client for system administrators, module `src/admin-client`, root package `chatapp.admin`.
 Since V2 it works end to end: it signs in through the server and every screen calls `AdminService` over TCP,
 backed by PostgreSQL. Tests and screenshot previews use the in-memory `PreviewAdminService` instead.
-Owner: Châu Vũ Trung (V1 tasks T02, T06; V2 tasks T5–T10).
+Owner: Châu Vũ Trung.
 
 Design source: Figma file `maCogjZs9eOOhfkxsOZoIU` ("ChatApp Admin"). Node links per screen are in
-`docs/report version 1/sections/03-02-01-admin-application.tex`.
+`docs/report version 1/sections/03-02-01-admin-application.tex`. The V2 report describes the app in
+`docs/report-v2/sections/05-01-admin-application.tex`.
 
 ## Run and test
 
@@ -104,9 +105,9 @@ Sorting is done by clicking a column header (`Ui.table` enables `setAutoCreateRo
 
 ## Test contract
 
-`AdminUiTest` (11 tests) and the per-screen tests (`AccountsTest`, `HistoryTest`, `GroupsTest`, `ModerationTest`,
+`AdminUiTest` and the per-screen tests (`AccountsTest`, `HistoryTest`, `GroupsTest`, `ModerationTest`,
 `AnalyticsTest`) find buttons by their **text** and check **JTable column names**; `AdminClientTest` covers the
-connection. Renaming a
+connection and `PlainTextTest` checks that user text is never rendered as HTML. Renaming a
 sidebar item, tab, button or column header breaks the tests. Update the tests and the report
 together with the UI.
 

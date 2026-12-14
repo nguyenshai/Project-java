@@ -1,4 +1,4 @@
-# Server and network guide (V2)
+# Server and network guide
 
 For everyone who writes client or server code. It covers how to run the database, how a client talks to the
 server, and how to add a service. The wire rules are enforced by the code in `common` and
@@ -35,12 +35,26 @@ $env:CHATAPP_TEST_DB_PASSWORD = "<password>"
 
 ## 3. Configuration
 
-One file, `chatapp.properties`, next to the jars (or any path given with `-Dchatapp.config=<file>`). Clients read
-`server.host` and `server.port`. The server also reads `db.*`. A missing file means defaults
-(`localhost:5555`, database `localhost:5433/chatapp`, user `postgres`). Never commit real passwords or keys.
+One file, `chatapp.properties`, next to the jars (or any path given with `-Dchatapp.config=<file>`). A missing file
+means defaults. Never commit real passwords or keys.
+
+| Keys | Read by | Meaning |
+| --- | --- | --- |
+| `server.host`, `server.port` | clients and server | Default `localhost:5555` |
+| `db.url`, `db.user`, `db.password` | server | Default `jdbc:postgresql://localhost:5433/chatapp`, `postgres` |
+| `mail.host`, `mail.port`, `mail.user`, `mail.password` | server | SMTP for password reset (Gmail: an app password) |
+| `llm.url`, `llm.model`, `llm.api-key` | server | Any OpenAI-compatible endpoint for Suggest / Improve |
+
+Empty `mail.*` or `llm.*` gives a "not configured" error for that feature; the rest of the app works.
+
+`llm.model` may be a comma-separated list. The next model is tried when one answers 404, 429 or a server error, or
+does not answer in time; a wrong key or a bad request (400, 401, 403) stops at once. All tries share 8 seconds, so
+the User client's 10-second call limit is not reached.
+
+Restart the server after changing the file.
 
 **Start the server** by running `chatapp.server.ServerApp` from the IDE with the repo root as working directory (so it
-finds `chatapp.properties`). There is no `spring-boot:run` or exec plugin yet; release jars come with T11.
+finds `chatapp.properties`). There is no `spring-boot:run` or exec plugin yet, and no release build.
 `application.properties` holds only Spring settings (`web-application-type=none`), never the port or passwords.
 
 ## 4. How a client talks to the server
@@ -65,7 +79,8 @@ rpc.onEvent(event -> SwingUtilities.invokeLater(() -> refresh(event)));
 - Events only say that something changed (`ServerEvent(type, targetId)`). Ask the server for the data again.
   Types: `MESSAGE`, `DELIVERY`, `FRIENDS`, `GROUP`, `PRESENCE`, `ACCOUNT_LOCKED`, `ACCOUNT_DELETED`, `DISCONNECTED`.
 - `DISCONNECTED` fires once when the connection is gone (server stopped, account locked or deleted, network).
-  There is no automatic reconnect: show the sign-in page and create a new `RpcClient`.
+  An `RpcClient` never reconnects by itself. The admin app creates a new one at the next sign-in; the user app does
+  it in `ReconnectingUserService`. A new connection is signed out.
 - Calls from several threads on one `RpcClient` are allowed. The server runs the calls of one connection one after
   another.
 
@@ -117,7 +132,7 @@ runs everything at once, and the in-memory `PreviewAdminService` instead of a se
 4. **Register it** once, in `ServerApp.registry()`:
 
    ```java
-   registry.register(UserService.class, Role.USER, session -> new UserServiceImpl(session, db, accountDao, hub, guard));
+   registry.register(UserService.class, Role.USER, UserServiceImpl.factory(db, accounts, hub, guard));
    ```
 
    `UserService` uses `Role.USER`, `AdminService` uses `Role.ADMIN`. A method marked `@Anonymous` skips the
@@ -159,33 +174,56 @@ their own client. Trade-offs to keep in mind:
   wrong tries in any app block sign-in on that machine for 15 minutes. Restart the server to clear it.
 - One address can still try 5 passwords every 15 minutes, and an attacker with many addresses gets 5 per address.
   This is a rate limit, not a lockout.
-- The User service must use the same guard, so the admin and user apps share one count per address.
+- The User service uses the same guard, so the admin and user apps share one count per address.
 
 ### Known limit: a new password and the user's encryption key
 
 `user_key.encrypted_private_key` is encrypted with a key derived from the user's password. When an administrator sets
 a new password (`AdminService.setPassword`), only `password_hash` changes, so that user can no longer unlock the old
-private key and cannot read older encrypted group messages. The same happens after a password reset by email. The
-User client should handle "cannot decrypt my private key" by creating a new key pair and asking the groups for new
-key shares.
+private key. The same happens after a password reset by email. The User client then creates a new key pair and gets
+new key shares from a group admin; earlier encrypted messages may stay unreadable.
 
 ## 7. Layers and where things live
 
 | Package (`chatapp.server`) | Holds |
 | --- | --- |
 | `network` | `TcpServer`, `Dispatcher`, `Session`, `EventHub`, `ServiceRegistry`, `Role`. Do not put business rules here. |
-| `service` | Service implementations, `PasswordHasher`. Rules and transactions. |
-| `dao` | `Db` (transactions), `*Dao` (SQL only). |
+| `service`, `service/user` | Admin and User service implementations, password hashing, mail, AI. Rules and transactions. |
+| `dao`, `dao/user` | `Db` (transactions), `*Dao` (SQL only). |
 | `model` | Server-only records (for example `Account`). Never sent to a client. |
 | `config` | `ServerConfig`. |
 
 Passwords are hashed with PBKDF2 (`PasswordHasher`). Logs must not contain passwords, hashes or full messages.
 
-## 8. Git rules
+- **Database connections** come from a HikariCP pool (10 at most, 5 s wait), shared by all sessions.
+- **Events** are queued per connection and written by that session's own thread, so a client that stops reading
+  cannot hold up the sender. A client 1,000 events behind is disconnected.
+
+## 8. Data rules both subsystems depend on
+
+| Rule | Detail |
+| --- | --- |
+| Sign in | Admin app: role `ADMIN` only. User app: role `USER` only. `LOCKED` gives `ACCOUNT_LOCKED`; `DELETED` gives "Incorrect username or password." |
+| Activity | Each User sign-in adds a `login_history` row; the first on a connection also adds `app_open_event`. |
+| Lock / delete | The status changes, lock and unlock add `account_lock_log`, then `EventHub.kick` ends the sessions. |
+| Delete | Soft delete (`status = DELETED`, `deleted_at`). Missing names show as "Deleted account". |
+| Account fields | Username `^[A-Za-z0-9._]{3,30}$`; password at least 8; gender `Male`, `Female` or `Other`; full name 100, address 255, email 254 at most. |
+| `group_event` | Written by the User service in the same transaction as the change, read by Admin: `CREATED`, `RENAMED`, `MEMBER_ADDED`, `MEMBER_LEFT`, `MEMBER_REMOVED`, `ROLE_CHANGED`, `ENCRYPTION_ON`, `ENCRYPTION_OFF`. |
+| `spam_report` | `reason` is the text from the Report spam dialog; `reported_content` only for encrypted messages. |
+| Delivery | Only private messages use `delivered_at`. |
+| Time | `LocalDateTime` in `Asia/Ho_Chi_Minh`; a year starts 1 January 00:00 local. |
+
+## 9. Known limits
+
+- Passwords and messages travel over plain TCP. TLS is not in the spec and not built.
+- Opening a chat loads its newest 2,000 messages (fewer if their text passes 3 MB); older ones are not shown.
+- A search returns the newest 200 matches.
+- Sign-in counts are kept in memory and clear when the server restarts.
+
+## 10. Git rules
 
 - Work on your own branch. Merge `main` in daily. Push to `main` only when `.\mvnw.cmd verify` is green with
   `Skipped: 0` on the server module.
 - A change to `common` or another shared file goes in its own small commit, pushed the same day, with a message to the
   other developer.
-- Stage files by path (`git add -A` is blocked by the hook). The commit hook runs `verify` offline.
-- One short daily update: done, next, blocked, contract changes.
+- Stage files by path; never `git add -A`.
