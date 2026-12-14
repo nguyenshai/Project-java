@@ -1,5 +1,6 @@
 package chatapp.server.dao;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 
 import java.io.IOException;
@@ -36,6 +37,13 @@ public abstract class DbTestBase {
             run(c, "sample_data.sql");
         }
         db = new Db(url, user, password);
+    }
+
+    @AfterAll
+    static void disconnect() {
+        if (db != null) {
+            db.close();
+        }
     }
 
     private static void run(Connection c, String script) throws IOException, SQLException {
