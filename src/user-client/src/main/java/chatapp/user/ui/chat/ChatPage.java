@@ -379,11 +379,18 @@ public final class ChatPage extends JPanel implements Refreshable {
             String first = chat.title().split(" ")[0];
             footer = first + " is offline. Your messages will be waiting when " + first + " signs in.";
         }
+        Integer reading = refreshing && messagesSlot.getComponentCount() > 0
+            ? ((MessagePane) messagesSlot.getComponent(0)).readingAt() : null;
         messagesSlot.removeAll();
         messagesSlot.add(new MessagePane(new MessagePane.View(messages, chat.group(), selecting, Set.copyOf(selected),
             matches, jumpTo, footer, server.today()), this::toggle));
-        bottomSlot.removeAll();
-        bottomSlot.add(selecting ? selectionBar(messages) : chat.access().canSend() ? composer : closedBar(chat));
+        if (reading != null) ((MessagePane) messagesSlot.getComponent(0)).stayAt(reading);
+        JComponent bottom = selecting ? selectionBar(messages) : chat.access().canSend() ? composer : closedBar(chat);
+        // Removing the message box, even to add it back, drops its keyboard focus in the middle of typing.
+        if (bottomSlot.getComponentCount() != 1 || bottomSlot.getComponent(0) != bottom) {
+            bottomSlot.removeAll();
+            bottomSlot.add(bottom);
+        }
         messagesSlot.revalidate();
         messagesSlot.repaint();
         bottomSlot.revalidate();

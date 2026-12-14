@@ -89,7 +89,7 @@ final class GroupDetail {
             return row;
         }
         JButton admin = m.admin()
-            ? Ui.disabled(Ui.button("Admin", Ui.Style.SECONDARY, "crown", () -> {}), m.fullName() + " is already a group admin.")
+            ? Ui.disabled(Ui.button("Admin", Ui.Style.SECONDARY, "crown", () -> {}), "Already a group admin: " + m.fullName())
             : Ui.button("Make admin", Ui.Style.SECONDARY, "crown", () -> act(() -> host.server.makeAdmin(g.id(), m.userId()),
                 m.fullName() + " is now a group admin."));
         if (!g.meAdmin()) {

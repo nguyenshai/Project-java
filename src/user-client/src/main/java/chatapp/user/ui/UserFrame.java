@@ -352,7 +352,11 @@ public final class UserFrame extends JFrame implements ServerEvents {
                     "You'll need your username and password to sign in again. Friends will see you as offline.",
                     "Sign out", Ui.Style.PRIMARY, "exit")) {
                 ended = true;
-                server.signOut();
+                try {
+                    server.signOut();
+                } catch (ServiceException e) {
+                    // the server did not answer: leave anyway, it drops the session when the connection closes
+                }
                 onSignOut.run();
             }
         }

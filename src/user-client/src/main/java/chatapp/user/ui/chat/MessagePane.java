@@ -28,6 +28,7 @@ final class MessagePane extends JScrollPane {
     private static final int MAX_BUBBLE = 440;
     private final Map<Long, JComponent> rows = new HashMap<>();
     private Long pendingFocus;
+    private Integer pendingY;
     private boolean pendingBottom = true;
 
     MessagePane(View view, Consumer<Message> onToggle) {
@@ -81,17 +82,32 @@ final class MessagePane extends JScrollPane {
     }
 
     /** Scrolls once, as soon as the rows have their final positions. */
+    /** Where the person is reading, or null when they are at the bottom (or nothing is laid out yet). */
+    Integer readingAt() {
+        int extent = getViewport().getExtentSize().height;
+        int y = getViewport().getViewPosition().y;
+        return extent > 0 && y < getViewport().getView().getHeight() - extent - 2 ? y : null;
+    }
+
+    /** Opens at this position instead of at the focused message or the bottom. */
+    void stayAt(int y) {
+        pendingY = y;
+        pendingFocus = null;
+        pendingBottom = false;
+    }
+
     private void revealPending() {
         int extent = getViewport().getExtentSize().height;
-        if (extent <= 0 || (pendingFocus == null && !pendingBottom)) return;
+        if (extent <= 0 || (pendingFocus == null && pendingY == null && !pendingBottom)) return;
         JComponent view = (JComponent) getViewport().getView();
         int max = Math.max(0, view.getHeight() - extent);
-        int y = max;
+        int y = pendingY != null ? Math.min(pendingY, max) : max;
         if (pendingFocus != null && rows.containsKey(pendingFocus)) {
             Rectangle r = rows.get(pendingFocus).getBounds();
             y = Math.max(0, Math.min(max, r.y - (extent - r.height) / 2));
         }
         pendingFocus = null;
+        pendingY = null;
         pendingBottom = false;
         getViewport().setViewPosition(new Point(0, y));
     }
