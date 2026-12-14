@@ -23,6 +23,7 @@ import chatapp.server.network.Session;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
@@ -49,6 +50,10 @@ final class ChatOps {
     static final int MAX_QUERY = 100;
     static final int MAX_DELETE = 500;
     static final int MAX_PREVIEW = 120;
+    /** A history reply is one message on the wire, so it stays well under {@code Wire}'s 4 MB and object limits. */
+    static final int MAX_HISTORY = 2000;
+    static final int MAX_HISTORY_BYTES = 3 * 1024 * 1024;
+    private static final int ROW_BYTES = 200; // generous: everything in a row except its text
     static final String DELETED_ACCOUNT = "Deleted account";
 
     private static final Logger LOG = LoggerFactory.getLogger(ChatOps.class);
@@ -119,8 +124,19 @@ final class ChatOps {
         long me = AccountOps.requireUser(session);
         return db.read(c -> {
             requireActive(c, me, chatId);
-            return dao.messages(c, me, chatId).stream().map(row -> message(me, row)).toList();
+            return newestThatFit(dao.messages(c, me, chatId, MAX_HISTORY)).stream().map(row -> message(me, row)).toList();
         });
+    }
+
+    private static List<MessageRow> newestThatFit(List<MessageRow> rows) {
+        int bytes = 0;
+        for (int i = rows.size() - 1; i >= 0; i--) {
+            bytes += ROW_BYTES + rows.get(i).text().getBytes(StandardCharsets.UTF_8).length;
+            if (bytes > MAX_HISTORY_BYTES) {
+                return rows.subList(i + 1, rows.size());
+            }
+        }
+        return rows;
     }
 
     private record Sent(Message message, List<Long> members) {

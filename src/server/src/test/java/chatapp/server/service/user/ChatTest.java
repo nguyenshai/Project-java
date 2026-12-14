@@ -1,5 +1,7 @@
 package chatapp.server.service.user;
 
+import chatapp.common.net.Reply;
+import chatapp.common.net.Wire;
 import chatapp.common.ServiceException;
 import chatapp.common.ServiceException.Code;
 import chatapp.common.dto.user.Views.Access;
@@ -731,7 +733,10 @@ class ChatTest extends DbTestBase {
         String token = "cap" + unique();
         execute("INSERT INTO message (conversation_id, sender_id, content, sent_at) "
                 + "SELECT ?, ?, ? || ' ' || g, now() - (g || ' seconds')::interval FROM generate_series(1, 230) AS g", id, a.id(), token);
-        assertEquals(200, a.svc().search(id, token).size());
+        List<SearchHit> inChat = a.svc().search(id, token);
+        assertEquals(200, inChat.size());
+        assertEquals(token + " 200", inChat.getFirst().message().text(), "the 30 oldest are the ones left out");
+        assertEquals(token + " 1", inChat.getLast().message().text(), "the newest is there, listed last");
         assertEquals(200, a.svc().searchAll(token).size());
         assertEquals(230, a.svc().messages(id).size());
         List<SearchHit> top = a.svc().searchAll(token);
@@ -739,6 +744,34 @@ class ChatTest extends DbTestBase {
         String longQuery = token + " 1 " + "z".repeat(200);
         assertTrue(a.svc().search(id, longQuery).isEmpty());
         assertEquals(1, a.svc().search(id, token + " 230").size());
+    }
+
+    @Test
+    void aLongHistoryReturnsOnlyTheNewestMessagesSoTheReplyStillArrives() throws Exception {
+        U a = person();
+        U b = person();
+        long many = chatBetween(a, b);
+        execute("INSERT INTO message (conversation_id, sender_id, content, sent_at) "
+                + "SELECT ?, ?, 'n' || g, now() - (g || ' seconds')::interval FROM generate_series(1, 2100) AS g", many, a.id());
+        List<Message> shown = a.svc().messages(many);
+        assertEquals(2000, shown.size());
+        assertEquals("n2000", shown.getFirst().text(), "oldest first, and the 100 oldest are left out");
+        assertEquals("n1", shown.getLast().text());
+
+        U c = person();
+        long heavy = chatBetween(a, c);
+        execute("INSERT INTO message (conversation_id, sender_id, content, sent_at) "
+                + "SELECT ?, ?, repeat(?, 1999) || g % 10, now() - (g || ' seconds')::interval FROM generate_series(1, 800) AS g",
+                heavy, a.id(), "\u1EC7");                  // about 4.8 MB of Vietnamese text: over the 4 MB limit
+        List<Message> long_ = a.svc().messages(heavy);
+        assertTrue(long_.size() > 300 && long_.size() < 800, "trimmed by size: " + long_.size());
+        assertTrue(long_.getLast().text().endsWith("1"), "the newest stays");
+
+        var bytes = new ByteArrayOutputStream();
+        try (var out = new ObjectOutputStream(bytes)) {
+            Wire.write(out, Reply.ok(1, new java.util.ArrayList<>(long_)));
+        }
+        Wire.read(Wire.input(new java.io.ByteArrayInputStream(bytes.toByteArray())));   // the client accepts it
     }
 
     // ------------------------------------------------------------------ 9. the encrypted sample group

@@ -259,7 +259,8 @@ public final class EncryptingUserService implements AutoCloseable {
         if (!chat.group()) return remote.search(id, query);
         GroupKeys group = remote.groupEncryption(id);
         if (group.version() == 0) return remote.search(id, query);
-        return localHits(chat, group, query, true).stream().sorted(HIT_ORDER).limit(MAX_RESULTS).toList();
+        return localHits(chat, group, query, true).stream().sorted(HIT_ORDER.reversed()).limit(MAX_RESULTS)
+                .toList().reversed(); // the newest 200, listed oldest first
     }
 
     private List<SearchHit> searchAll(String query) {

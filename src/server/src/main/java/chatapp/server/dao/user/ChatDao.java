@@ -10,6 +10,7 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -118,12 +119,16 @@ public final class ChatDao {
     // ------------------------------------------------------------------ messages
 
     /** The history I can see, oldest first. */
-    public List<MessageRow> messages(Connection c, long me, long chatId) throws SQLException {
+    /** The newest {@code limit} messages this person can see, oldest first. */
+    public List<MessageRow> messages(Connection c, long me, long chatId, int limit) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("SELECT " + MESSAGE_COLUMNS + MESSAGE_FROM
-                + "WHERE m.conversation_id = ? AND " + VISIBLE + " ORDER BY m.sent_at, m.id")) {
+                + "WHERE m.conversation_id = ? AND " + VISIBLE + " ORDER BY m.sent_at DESC, m.id DESC LIMIT ?")) {
             ps.setLong(1, me);
             ps.setLong(2, chatId);
-            return messageRows(ps);
+            ps.setInt(3, limit);
+            List<MessageRow> rows = messageRows(ps);
+            Collections.reverse(rows);
+            return rows;
         }
     }
 
@@ -172,7 +177,7 @@ public final class ChatDao {
         String sql = "SELECT " + MESSAGE_COLUMNS + ", " + TITLE + " AS title" + MESSAGE_FROM + OTHER
                 + "WHERE me.left_at IS NULL AND m.key_version IS NULL AND " + VISIBLE + " AND " + MATCH
                 + (chatId == null ? "AND NOT cv.is_encrypted ORDER BY m.sent_at DESC, m.id DESC LIMIT 200"
-                        : "AND m.conversation_id = ? ORDER BY m.sent_at, m.id LIMIT 200");
+                        : "AND m.conversation_id = ? ORDER BY m.sent_at DESC, m.id DESC LIMIT 200");
         try (PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setLong(1, me);
             ps.setString(2, SqlText.literal(query));
@@ -184,6 +189,9 @@ public final class ChatDao {
                 while (rs.next()) {
                     hits.add(new HitRow(messageRow(rs), rs.getString("title")));
                 }
+            }
+            if (chatId != null) {
+                Collections.reverse(hits); // the newest 200 were kept; one chat lists them oldest first
             }
             return hits;
         }
