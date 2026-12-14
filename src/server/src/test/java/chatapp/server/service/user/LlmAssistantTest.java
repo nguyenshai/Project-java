@@ -65,6 +65,12 @@ class LlmAssistantTest {
             llm.answers("[\"1\", \"2\", \"3\", \"4\", \"5\"]");
             assertEquals(List.of("1", "2", "3"), ai.suggest(CHAT));
 
+            // Seen from Gemini: each reply, or the whole list, wrapped in one more array.
+            llm.answers("[[\"x\"], [\"y\"], [\"z\"]]");
+            assertEquals(List.of("x", "y", "z"), ai.suggest(CHAT));
+            llm.answers("[[\"x\", \"y\", \"z\"]]");
+            assertEquals(List.of("x", "y", "z"), ai.suggest(CHAT));
+
             llm.answers("[\"only\", \"two\"]");
             assertEquals("The AI service gave an answer that could not be used.", fails(Code.SERVER, () -> ai.suggest(CHAT)).getMessage());
 
@@ -97,6 +103,106 @@ class LlmAssistantTest {
                 assertEquals(500, line.substring(line.indexOf(' ') + 1).length());
             }
         }
+    }
+
+    @Test
+    void theRequestSaysWhetherToReplyOrToFollowUp() throws Exception {
+        try (FakeLlm llm = new FakeLlm().answers("{\"replies\": [\"a\", \"b\", \"c\"]}")) {
+            LlmAssistant ai = assistant(llm);
+
+            assertEquals(List.of("a", "b", "c"), ai.suggest(CHAT));
+            assertTrue(llm.last().body().path("messages").path(0).path("content").asText().contains(LlmAssistant.REPLY_TASK));
+            assertEquals("json_schema", llm.last().body().path("response_format").path("type").asText());
+
+            ai.suggest(List.of(new LlmMessage(false, "After lunch."), new LlmMessage(true, "Are you joining later?")));
+            String system = llm.last().body().path("messages").path(0).path("content").asText();
+            assertTrue(system.contains(LlmAssistant.FOLLOW_UP_TASK));
+            assertFalse(system.contains(LlmAssistant.REPLY_TASK));
+
+            llm.answers("ok");
+            ai.improve("hi", "Formal");
+            assertFalse(llm.last().body().has("response_format"));
+        }
+    }
+
+    @Test
+    void aBusyServiceIsAskedOneMoreTime() throws Exception {
+        try (FakeLlm llm = new FakeLlm().answers("[\"a\", \"b\", \"c\"]")) {
+            llm.busyRequests = 1;
+            assertEquals(List.of("a", "b", "c"), assistant(llm).suggest(CHAT));
+            assertEquals(2, llm.requests().size());
+        }
+        try (FakeLlm llm = new FakeLlm()) {
+            llm.busyRequests = 5;
+            assertEquals("The AI service returned an error (HTTP 503).",
+                    fails(Code.SERVER, () -> assistant(llm).suggest(CHAT)).getMessage());
+            assertEquals(2, llm.requests().size());
+        }
+    }
+
+    // ------------------------------------------------------------------ model fallback
+
+    private static LlmAssistant withModels(FakeLlm llm, String models, int timeoutMillis) {
+        return new LlmAssistant(new LlmSettings(llm.baseUrl(), models, KEY, timeoutMillis));
+    }
+
+    @Test
+    void theNextModelIsAskedWhenOneIsOutOfQuotaBrokenOrUnknown() throws Exception {
+        for (int status : new int[] {404, 429, 500, 503}) {
+            try (FakeLlm llm = new FakeLlm().answers("[\"a\", \"b\", \"c\"]")) {
+                llm.statusByModel.put("first", status);
+                assertEquals(List.of("a", "b", "c"), withModels(llm, " first , second ,", 5000).suggest(CHAT));
+                assertEquals(List.of("first", "second"), llm.models(), "HTTP " + status);
+            }
+        }
+    }
+
+    @Test
+    void aWrongKeyOrBadRequestDoesNotTryAnotherModel() throws Exception {
+        for (int status : new int[] {400, 401, 403}) {
+            try (FakeLlm llm = new FakeLlm()) {
+                llm.status = status;
+                assertEquals("The AI service returned an error (HTTP " + status + ").",
+                        fails(Code.SERVER, () -> withModels(llm, "first,second", 5000).suggest(CHAT)).getMessage());
+                assertEquals(List.of("first"), llm.models());
+            }
+        }
+    }
+
+    @Test
+    void aSlowModelLeavesTimeForTheNextOne() throws Exception {
+        try (FakeLlm llm = new FakeLlm().answers("done")) {
+            llm.delayByModel.put("slow", 5000L);
+            long start = System.nanoTime();
+            assertEquals("done", withModels(llm, "slow,quick", 3000).improve("hi", "Formal"));
+            assertTrue((System.nanoTime() - start) / 1_000_000 < 3000);
+            assertEquals(List.of("slow", "quick"), llm.models());
+        }
+    }
+
+    @Test
+    void whenEveryModelFailsTheLastErrorIsReportedWithinTheTimeLimit() throws Exception {
+        try (FakeLlm llm = new FakeLlm()) {
+            llm.status = 503;
+            assertEquals("The AI service returned an error (HTTP 503).",
+                    fails(Code.SERVER, () -> withModels(llm, "a,b,c", 5000).suggest(CHAT)).getMessage());
+            // only the last model has nowhere else to go, so only it is asked again
+            assertEquals(List.of("a", "b", "c", "c"), llm.models());
+        }
+        try (FakeLlm llm = new FakeLlm()) {
+            llm.delayMillis = 5000;
+            long start = System.nanoTime();
+            assertEquals(LlmAssistant.TOO_SLOW,
+                    fails(Code.SERVER, () -> withModels(llm, "a,b,c", 1200).suggest(CHAT)).getMessage());
+            assertTrue((System.nanoTime() - start) / 1_000_000 < 2500);
+        }
+    }
+
+    @Test
+    void theModelSettingIsACommaSeparatedList() {
+        assertEquals(List.of("a", "b"), new LlmSettings("http://x/v1", " a ,, b ", "k").models());
+        assertEquals(List.of(), new LlmSettings("http://x/v1", null, "k").models());
+        assertFalse(new LlmSettings("http://x/v1", " , ", "k").isConfigured());
     }
 
     // ------------------------------------------------------------------ improve

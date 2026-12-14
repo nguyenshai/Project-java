@@ -10,6 +10,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 
@@ -25,6 +26,9 @@ final class FakeLlm implements AutoCloseable {
     volatile int status = 200;
     volatile String rawBody;          // if set, sent as is instead of the wrapped answer
     volatile long delayMillis;
+    volatile int busyRequests;        // this many requests are answered 503 first
+    final Map<String, Integer> statusByModel = new ConcurrentHashMap<>(); // overrides status for one model
+    final Map<String, Long> delayByModel = new ConcurrentHashMap<>();     // overrides delayMillis for one model
     private volatile String answer = "";
     private final List<Seen> requests = new CopyOnWriteArrayList<>();
     private final HttpServer server;
@@ -38,15 +42,20 @@ final class FakeLlm implements AutoCloseable {
         }));
         server.createContext("/v1/chat/completions", exchange -> {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            JsonNode request = JSON.readTree(body);
+            String model = request.path("model").asText();
             requests.add(new Seen(exchange.getRequestMethod(), exchange.getRequestHeaders().getFirst("Authorization"),
-                    exchange.getRequestHeaders().getFirst("Content-Type"), JSON.readTree(body)));
+                    exchange.getRequestHeaders().getFirst("Content-Type"), request));
+            int number = requests.size();
             try {
-                if (delayMillis > 0) {
-                    Thread.sleep(delayMillis);
+                long delay = delayByModel.getOrDefault(model, delayMillis);
+                if (delay > 0) {
+                    Thread.sleep(delay);
                 }
                 byte[] out = (rawBody != null ? rawBody : wrap(answer)).getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().add("Content-Type", "application/json");
-                exchange.sendResponseHeaders(status, out.length);
+                exchange.sendResponseHeaders(number <= busyRequests ? 503 : statusByModel.getOrDefault(model, status),
+                        out.length);
                 try (OutputStream os = exchange.getResponseBody()) {
                     os.write(out);
                 }
@@ -72,6 +81,11 @@ final class FakeLlm implements AutoCloseable {
 
     List<Seen> requests() {
         return requests;
+    }
+
+    /** The model asked for, request by request. */
+    List<String> models() {
+        return requests.stream().map(r -> r.body().path("model").asText()).toList();
     }
 
     Seen last() {
