@@ -41,7 +41,10 @@ public final class Ui {
     }
 
     public static JLabel label(String s, int size, boolean bold) {
-        JLabel label = new JLabel(s);
+        JLabel label = new JLabel();
+        // Swing renders text that starts with "<html>": names and messages typed by users must show as typed.
+        label.putClientProperty("html.disable", Boolean.TRUE);
+        label.setText(s);
         label.setFont(new Font("Segoe UI", bold ? Font.BOLD : Font.PLAIN, size));
         label.setForeground(INK);
         return label;
@@ -215,6 +218,10 @@ public final class Ui {
             return cell;
         });
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            {
+                putClientProperty("html.disable", Boolean.TRUE); // cells hold user text, never markup
+            }
+
             @Override public Component getTableCellRendererComponent(JTable grid, Object value, boolean selected,
                     boolean focus, int row, int column) {
                 super.getTableCellRendererComponent(grid, value, selected, focus, row, column);

@@ -19,7 +19,7 @@ public interface Prompts {
     Prompts SWING = new Prompts() {
         @Override
         public boolean confirm(Component parent, String title, String who, String body) {
-            return JOptionPane.showOptionDialog(parent, new Object[]{who, body}, title, JOptionPane.DEFAULT_OPTION,
+            return JOptionPane.showOptionDialog(parent, new Object[]{Ui.label(who, 14, true), body}, title, JOptionPane.DEFAULT_OPTION,
                 JOptionPane.PLAIN_MESSAGE, null, new String[]{"Cancel", title}, "Cancel") == 1;
         }
 

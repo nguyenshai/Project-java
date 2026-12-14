@@ -321,6 +321,7 @@ public final class Accounts extends Screen {
         JPanel footer = Ui.column();
         JLabel error = Ui.muted("");
         error.setForeground(Ui.RED);
+        error.putClientProperty("html.disable", null); // describe() joins the server's own messages with <br>
         footer.add(error);
         JPanel actions = Ui.row();
         actions.add(Ui.button("Cancel", () -> { if (edit) detail(u.id(), "Profile"); else directory(); }));
