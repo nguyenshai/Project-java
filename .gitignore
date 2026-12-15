@@ -32,3 +32,5 @@ application-local.properties
 
 # Real runtime config (copy chatapp.properties.example)
 chatapp.properties
+# The release template has no secrets (blank passwords). Never put real ones in it before committing.
+!release/chatapp.properties
