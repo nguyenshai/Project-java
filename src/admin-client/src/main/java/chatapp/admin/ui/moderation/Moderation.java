@@ -72,7 +72,7 @@ public final class Moderation extends Screen {
         Ui.add(page, Ui.tabs(byAccount ? "By account" : "Reports", new String[]{"Reports", "By account"},
             label -> reports(label.equals("By account"))));
         JPanel filters = Ui.row();
-        JTextField search = Ui.field("Search reported name or username", 22);
+        JTextField search = Ui.field("Search reported name, username or email", 22);
         search.setText(reportQuery);
         filters.add(Ui.search(search));
         var status = Ui.choice(new String[]{"All statuses", "Active", "Locked"});
@@ -126,13 +126,13 @@ public final class Moderation extends Screen {
     }
 
     private void reportTable(JPanel page, List<ReportRow> rows, Consumer<ReportRow> open) {
-        JTable table = Ui.table("Reported at", "Reported username", "Reporter", "Reason", "Account status", "");
-        table.getColumnModel().getColumn(3).setPreferredWidth(240);
-        table.getColumnModel().getColumn(5).setMaxWidth(40);
+        JTable table = Ui.table("Reported at", "Reported username", "Reported email", "Reporter", "Reason", "Account status", "");
+        table.getColumnModel().getColumn(4).setPreferredWidth(240);
+        table.getColumnModel().getColumn(6).setMaxWidth(40);
         Ui.temporalColumn(table, 0, TIME);
         Ui.add(page, Ui.scrollTable(table));
-        Ui.rows(table, rows.stream().map(r -> new Object[]{r.at(), handle(r.reported()), handle(r.reporter()), r.reason(),
-            statusName(r.reportedStatus()), "›"}).toList());
+        Ui.rows(table, rows.stream().map(r -> new Object[]{r.at(), handle(r.reported()), r.reportedEmail() == null ? "" : r.reportedEmail(),
+            handle(r.reporter()), r.reason(), statusName(r.reportedStatus()), "›"}).toList());
         Ui.onRow(table, row -> open.accept(rows.get(row)));
         Ui.add(page, Ui.muted(rows.size() + " reports"));
     }

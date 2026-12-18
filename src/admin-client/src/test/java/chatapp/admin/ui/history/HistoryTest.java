@@ -137,8 +137,8 @@ class HistoryTest {
     @Test
     void theNewAccountsTabListsRegistrationsAndMasksDeletedOnes() throws Exception {
         answer = (method, query) -> method.equals("newAccounts") ? List.of(
-            new NewAccountRow(1, "zoe", "Zoe Z", false, LocalDateTime.parse("2026-02-02T10:00")),
-            new NewAccountRow(2, null, null, true, LocalDateTime.parse("2026-01-01T10:00"))) : List.of();
+            new NewAccountRow(1, "zoe", "Zoe Z", "zoe@mail.test", false, LocalDateTime.parse("2026-02-02T10:00")),
+            new NewAccountRow(2, null, null, null, true, LocalDateTime.parse("2026-01-01T10:00"))) : List.of();
         onEdt(() -> {
             History history = screen(2026, Background.INLINE);
             click(history, "New Accounts");
@@ -146,6 +146,8 @@ class HistoryTest {
             assertEquals("Created", table.getColumnName(0));
             assertEquals("Username", table.getColumnName(1));
             assertEquals("Full name", table.getColumnName(2));
+            assertEquals("Email", table.getColumnName(3));
+            assertEquals("zoe@mail.test", table.getValueAt(0, 3));
             assertEquals(2, table.getRowCount());
             assertEquals("@zoe", table.getValueAt(0, 1));
             assertEquals("—", table.getValueAt(1, 1));

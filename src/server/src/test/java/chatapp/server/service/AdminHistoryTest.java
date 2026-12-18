@@ -148,6 +148,11 @@ class AdminHistoryTest extends DbTestBase {
         assertEquals(2, admin.newAccounts(null, LocalDate.of(2025, 1, 1), Y2026).size());
         assertEquals(1, admin.newAccounts("mayachen", Y2026, Y2027).size());
         assertEquals(7, admin.newAccounts("an", Y2026, Y2027).size());
+        assertEquals("maya.chen@example.com", admin.newAccounts("mayachen", Y2026, Y2027).get(0).email());
+        // the email is searched too, for a name that is not in the username or the full name
+        assertEquals(1, admin.newAccounts("maya.chen@example", Y2026, Y2027).size());
+        assertEquals(1, admin.newAccounts("  MAYA.CHEN@EXAMPLE.COM ", Y2026, Y2027).size());
+        assertEquals(21, admin.newAccounts("example.com", Y2026, Y2027).size()); // 22 less the deleted one
     }
 
     @Test
@@ -157,6 +162,7 @@ class AdminHistoryTest extends DbTestBase {
         assertEquals(1, rows.size());
         assertTrue(rows.get(0).deleted());
         assertNull(rows.get(0).username());
+        assertNull(rows.get(0).email());
         assertEquals(u, rows.get(0).userId());
         assertTrue(admin.newAccounts("History", LocalDate.of(2033, 1, 1), LocalDate.of(2034, 1, 1)).isEmpty());
         long live = user("reg", "2033-03-03 08:00:00", "LOCKED");

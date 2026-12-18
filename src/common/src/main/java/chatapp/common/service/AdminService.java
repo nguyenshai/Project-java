@@ -123,7 +123,7 @@ public interface AdminService {
 
     /**
      * Reports made with {@code from <= time < toExclusive}, newest first. {@code query} matches the reported
-     * account's username or full name (null or blank for all); deleted accounts never match.
+     * account's username, full name or email (null or blank for all); deleted accounts never match.
      *
      * @throws chatapp.common.ServiceException {@code RULE} for a bad period or more than 20,000 rows
      */

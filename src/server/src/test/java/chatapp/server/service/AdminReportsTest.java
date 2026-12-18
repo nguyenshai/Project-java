@@ -123,11 +123,14 @@ class AdminReportsTest extends DbTestBase {
     }
 
     @Test
-    void searchMatchesTheReportedUsernameOrFullNameOnly() {
+    void searchMatchesTheReportedUsernameFullNameOrEmailOnly() {
         assertEquals(List.of(1003L), admin.listReports("linh", Y2026, Y2027).stream().map(ReportRow::id).toList());
         assertEquals(List.of(1003L), admin.listReports("@LINHNG", Y2026, Y2027).stream().map(ReportRow::id).toList());
         assertEquals(2, admin.listReports("ethan park", Y2026, Y2027).size());
         assertTrue(admin.listReports("isabelc", Y2026, Y2027).isEmpty()); // a reporter's name does not match
+        assertTrue(admin.listReports("isabel.cruz", Y2026, Y2027).isEmpty()); // nor a reporter's email
+        assertEquals(List.of(1003L), admin.listReports("LINH.NGUYEN@example", Y2026, Y2027).stream().map(ReportRow::id).toList());
+        assertEquals("linh.nguyen@example.com", admin.listReports("linh", Y2026, Y2027).get(0).reportedEmail());
     }
 
     @Test

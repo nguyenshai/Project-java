@@ -186,7 +186,7 @@ public final class PreviewAdminService implements AdminService {
             .filter(u -> !u.created().toLocalDate().isBefore(from) && u.created().toLocalDate().isBefore(toExclusive))
             .filter(u -> q.isEmpty() || matches(u, q))
             .sorted(Comparator.comparing(User::created).reversed())
-            .map(u -> new NewAccountRow(idOf(u.id()), u.username(), u.name(), false, u.created())).toList();
+            .map(u -> new NewAccountRow(idOf(u.id()), u.username(), u.name(), u.email(), false, u.created())).toList();
     }
 
     private static String text(String query) {
@@ -194,7 +194,8 @@ public final class PreviewAdminService implements AdminService {
     }
 
     private static boolean matches(User u, String q) {
-        return u.name().toLowerCase(Locale.ROOT).contains(q) || u.username().toLowerCase(Locale.ROOT).contains(q);
+        return u.name().toLowerCase(Locale.ROOT).contains(q) || u.username().toLowerCase(Locale.ROOT).contains(q)
+            || u.email().toLowerCase(Locale.ROOT).contains(q);
     }
 
     // ---- Chat Groups: the preview events only hold their sentence, so the people are found again by name ----
@@ -273,6 +274,11 @@ public final class PreviewAdminService implements AdminService {
             .orElseThrow(() -> new ServiceException("This report does not exist any more."));
     }
 
+    private String reportedEmail(String key) {
+        User u = data.user(key);
+        return u == null ? null : u.email();
+    }
+
     private AccountStatus reportedStatus(String key) {
         User u = data.user(key);
         return u == null ? null : status(u);
@@ -283,7 +289,7 @@ public final class PreviewAdminService implements AdminService {
         return data.reports.stream().filter(r -> inPeriod(r.at(), from, toExclusive))
             .filter(r -> q.isEmpty() || (data.user(r.reported()) != null && matches(data.user(r.reported()), q)))
             .sorted(Comparator.comparing(PreviewData.Report::at).reversed())
-            .map(r -> new ReportRow(r.number(), r.at(), person(r.reported()), person(r.reporter()), r.reason(),
+            .map(r -> new ReportRow(r.number(), r.at(), person(r.reported()), reportedEmail(r.reported()), person(r.reporter()), r.reason(),
                 reportedStatus(r.reported()), (int) data.locks.stream().filter(e -> e.userId().equals(r.reported())
                     && e.locked() && inPeriod(e.at(), from, toExclusive)).count())).toList();
     }

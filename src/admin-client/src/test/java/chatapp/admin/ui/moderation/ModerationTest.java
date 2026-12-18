@@ -64,7 +64,8 @@ class ModerationTest {
     }
 
     private static ReportRow row(long id, String at, Person reported, Person reporter, AccountStatus status, int locks) {
-        return new ReportRow(id, LocalDateTime.parse(at), reported, reporter, "Spam " + id, status, locks);
+        String email = reported.deleted() ? null : reported.username() + "@mail.test";
+        return new ReportRow(id, LocalDateTime.parse(at), reported, email, reporter, "Spam " + id, status, locks);
     }
 
     private static List<Component> all(Container root) {
@@ -121,8 +122,9 @@ class ModerationTest {
             var screen = screen();
             JTable table = table(screen);
             assertEquals(List.of("@bob", "@cal", "@bob", "—"), column(table, 1));
-            assertEquals(List.of("@ann", "@ann", "@cal", "@ann"), column(table, 2));
-            assertEquals(List.of("Locked", "Active", "Locked", "Deleted"), column(table, 4));
+            assertEquals(List.of("bob@mail.test", "cal@mail.test", "bob@mail.test", ""), column(table, 2));
+            assertEquals(List.of("@ann", "@ann", "@cal", "@ann"), column(table, 3));
+            assertEquals(List.of("Locked", "Active", "Locked", "Deleted"), column(table, 5));
             assertTrue(labels(screen).contains("4 reports"));
             Object[] args = asked.get(0).args();
             assertEquals(LocalDate.of(2026, 1, 1), args[1]);

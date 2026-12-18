@@ -50,23 +50,26 @@ public final class HistoryDao {
             throws SQLException {
         String like = Sql.contains(query);
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT id, username, full_name, status = 'DELETED' AS deleted, created_at FROM user_account "
+                "SELECT id, username, full_name, email, status = 'DELETED' AS deleted, created_at FROM user_account "
                 + "WHERE system_role = 'USER' AND created_at >= ? AND created_at < ? "
                 + "AND (status <> 'DELETED' OR ?) "
-                + "AND (lower(full_name) LIKE ? ESCAPE '\\' OR lower(username) LIKE ? ESCAPE '\\') "
+                + "AND (lower(full_name) LIKE ? ESCAPE '\\' OR lower(username) LIKE ? ESCAPE '\\' "
+                + "OR lower(email) LIKE ? ESCAPE '\\') "
                 + "ORDER BY created_at DESC, id DESC LIMIT ?")) {
             ps.setObject(1, Times.startOf(from));
             ps.setObject(2, Times.startOf(toExclusive));
             ps.setBoolean(3, Sql.matchesAll(like));
             ps.setString(4, like);
             ps.setString(5, like);
-            ps.setInt(6, limit);
+            ps.setString(6, like);
+            ps.setInt(7, limit);
             List<NewAccountRow> out = new ArrayList<>();
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     boolean deleted = rs.getBoolean("deleted");
                     out.add(new NewAccountRow(rs.getLong("id"), deleted ? null : rs.getString("username"),
-                            deleted ? null : rs.getString("full_name"), deleted, Times.dateTime(rs, "created_at")));
+                            deleted ? null : rs.getString("full_name"), deleted ? null : rs.getString("email"), deleted,
+                            Times.dateTime(rs, "created_at")));
                 }
             }
             return out;

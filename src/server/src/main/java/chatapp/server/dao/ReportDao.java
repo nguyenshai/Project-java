@@ -21,7 +21,7 @@ import java.util.Optional;
 public final class ReportDao {
 
     private static final String PEOPLE = "r.id, r.created_at, r.reason, "
-            + "ru.id AS d_id, ru.username AS d_user, ru.full_name AS d_name, ru.status = 'DELETED' AS d_del, ru.status AS d_status, "
+            + "ru.id AS d_id, ru.username AS d_user, ru.full_name AS d_name, ru.email AS d_email, ru.status = 'DELETED' AS d_del, ru.status AS d_status, "
             + "rp.id AS p_id, rp.username AS p_user, rp.full_name AS p_name, rp.status = 'DELETED' AS p_del ";
     private static final String JOINS = "FROM spam_report r JOIN user_account ru ON ru.id = r.reported_user_id "
             + "JOIN user_account rp ON rp.id = r.reporter_id ";
@@ -45,7 +45,8 @@ public final class ReportDao {
                 "SELECT " + PEOPLE + ", (SELECT count(*) FROM account_lock_log l WHERE l.user_id = r.reported_user_id "
                 + "AND l.action = 'LOCK' AND l.created_at >= ? AND l.created_at < ?) AS locks " + JOINS
                 + "WHERE r.created_at >= ? AND r.created_at < ? AND (ru.status <> 'DELETED' OR ?) "
-                + "AND (lower(ru.full_name) LIKE ? ESCAPE '\\' OR lower(ru.username) LIKE ? ESCAPE '\\') "
+                + "AND (lower(ru.full_name) LIKE ? ESCAPE '\\' OR lower(ru.username) LIKE ? ESCAPE '\\' "
+                + "OR lower(ru.email) LIKE ? ESCAPE '\\') "
                 + (userId == null ? "" : "AND r.reported_user_id = ? ")
                 + "ORDER BY r.created_at DESC, r.id DESC LIMIT ?")) {
             var start = Times.startOf(from);
@@ -57,7 +58,8 @@ public final class ReportDao {
             ps.setBoolean(5, Sql.matchesAll(like));
             ps.setString(6, like);
             ps.setString(7, like);
-            int next = 8;
+            ps.setString(8, like);
+            int next = 9;
             if (userId != null) {
                 ps.setLong(next++, userId);
             }
@@ -66,8 +68,8 @@ public final class ReportDao {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     out.add(new ReportRow(rs.getLong("id"), Times.dateTime(rs, "created_at"), GroupDao.person(rs, "d"),
-                            GroupDao.person(rs, "p"), rs.getString("reason"),
-                            status(rs), rs.getInt("locks")));
+                            rs.getBoolean("d_del") ? null : rs.getString("d_email"), GroupDao.person(rs, "p"),
+                            rs.getString("reason"), status(rs), rs.getInt("locks")));
                 }
             }
             return out;

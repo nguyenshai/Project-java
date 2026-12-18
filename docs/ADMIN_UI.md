@@ -91,8 +91,8 @@ Sorting is done by clicking a column header (`Ui.table` enables `setAutoCreateRo
 | 1f Friend list | F13 | Users → Friends & Groups tab | `Accounts.relationships` |
 | 2 Sign-ins in time order (time, username, full name) | F14 | Account History → Sign-ins | `History` (Sign-ins tab) |
 | 3 Chat groups: sort name/created, filter name, members, admins | F15 | Chat Groups → Members / Group admins tabs | `Groups` (list, members, group admins) |
-| 4 Spam reports: sort time/username, filter time/username, lock | F16 | Spam Reports → Reports, report detail | `Moderation.reports`, `Moderation.showDetail` (lock: `AdminService.lockFromReport`) |
-| 5 New registrations in a period: sort, filter name | F17 | Account History → New Accounts | `History` (New Accounts tab) |
+| 4 Spam reports: sort time/username, filter time/username/email, lock | F16 | Spam Reports → Reports, report detail | `Moderation.reports`, `Moderation.showDetail` (lock: `AdminService.lockFromReport`) |
+| 5 New registrations in a period: sort name/created/email, filter name/email | F17 | Account History → New Accounts | `History` (New Accounts tab) |
 | 6 Registrations per month chart | F18 | Analytics → Overview (Graph: Registrations) | `Analytics.overview` |
 | 7 Users with direct / friends-of-friends counts, filters `= < >` | F19 | Analytics → Friend Counts | `Analytics.friendCounts`, `friendDetail` |
 | 8 Active users in a period with opens / people / groups, filters `= < >` | F20 | Analytics → Activity | `Analytics.activity` |
@@ -131,6 +131,6 @@ They are rendered at 1280×800 from `AdminFrame.createContent()`. Re-capture the
 - Integer columns use JTable's default number renderer (right-aligned, no custom padding), so they look slightly
   different from text columns.
 - Analytics counts only User accounts. The overview includes deleted accounts (registrations, sign-ins, active users, messages); Friend Counts and Activity list existing accounts only. "People chatted with" counts the people a user sent a private message to, "Groups chatted in" the groups they sent a message in, both in the chosen year. Friend counts show today's friendships. The `= < >` filters run in the client.
-- Spam report search matches the **reported** account's username or full name only, not the reporter. A deleted reported account is shown as "Deleted account" with status Deleted and cannot be locked. An encrypted message shows the reporter's copy sent with the report, or a note that there is none.
+- Spam report search matches the **reported** account's username, full name or email, not the reporter. New Accounts search also matches the email, and its table has an Email column. A deleted reported account is shown as "Deleted account" with status Deleted and cannot be locked. An encrypted message shows the reporter's copy sent with the report, or a note that there is none.
 - Wrong sign-ins are limited per IP address (5 tries / 15 minutes, in server memory). When all apps run on one
   machine, wrong tries in any app count together; restart the server to clear the count.

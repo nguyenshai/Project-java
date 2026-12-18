@@ -43,7 +43,7 @@ public final class History extends Screen {
         Ui.add(page, Ui.tabs(registrations ? "New Accounts" : "Sign-ins", new String[]{"Sign-ins", "New Accounts"},
             t -> showTab(t.equals("New Accounts"))));
         JPanel tools = Ui.row();
-        JTextField search = Ui.field("Search name or username", 24);
+        JTextField search = Ui.field(registrations ? "Search name, username or email" : "Search name or username", 24);
         tools.add(Ui.search(search));
         JPanel results = Ui.column();
         Runnable update = () -> {
@@ -92,12 +92,12 @@ public final class History extends Screen {
 
     private void registrations(JPanel results, List<NewAccountRow> rows) {
         results.removeAll();
-        JTable table = Ui.table("Created", "Username", "Full name");
+        JTable table = Ui.table("Created", "Username", "Full name", "Email");
         JPanel split = new JPanel(new GridLayout(1, 2, 16, 0));
         split.setOpaque(false);
         split.add(Ui.scrollTable(table));
         Ui.rows(table, rows.stream().map(r -> new Object[]{r.created(), handle(r.username(), r.deleted()),
-            name(r.fullName(), r.deleted())}).toList());
+            name(r.fullName(), r.deleted()), r.email() == null ? "" : r.email()}).toList());
         Ui.temporalColumn(table, 0, TIME);
         JPanel chart = Ui.card(new BorderLayout(0, 12));
         chart.add(Ui.label("Monthly registrations", 17, true), BorderLayout.NORTH);
