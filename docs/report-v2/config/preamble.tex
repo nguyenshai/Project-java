@@ -1,0 +1,47 @@
+% English text; T5 font encoding keeps the Vietnamese names (e.g. Nguyễn Sơn Hải) typeset correctly in pdfLaTeX.
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage[a4paper,margin=20mm,includeheadfoot,headheight=26pt,headsep=11pt,footskip=25pt]{geometry}
+\usepackage{graphicx}
+\usepackage{pdflscape}
+\usepackage{xcolor}
+\definecolor{ReportNavy}{HTML}{10345B}
+\definecolor{ReportBlue}{HTML}{006889}
+\definecolor{ReportCyan}{HTML}{48B6D0}
+\usepackage{tikz}
+\usepackage{array,tabularx,longtable}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{tocloft}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{needspace}
+
+\hypersetup{
+  unicode=true,
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=ReportBlue,
+  citecolor=ReportBlue,
+  pdftitle={Chat System Version 2 Report},
+  pdfauthor={Nguyễn Sơn Hải and Châu Vũ Trung}
+}
+\urlstyle{same}
+\setstretch{1.18}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.24}
+\setlist[enumerate]{leftmargin=0.8cm,itemsep=6pt,topsep=5pt}
+\setlist[itemize]{leftmargin=0.7cm,itemsep=4pt,topsep=4pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Number figures and tables by section: Figure 3.1, Table 3.1.
+\counterwithin{figure}{section}
+\counterwithin{table}{section}

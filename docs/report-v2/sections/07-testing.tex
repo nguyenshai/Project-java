@@ -1,0 +1,137 @@
+\section{Testing}
+\label{sec:testing}
+
+\subsection{How the tests run}
+
+All tests use JUnit 5 and run with one command from the project folder:
+
+\begin{verbatim}
+mvnw.cmd verify
+\end{verbatim}
+
+The server tests that need a database run on a separate test database (its name
+must contain \texttt{test}). Each test class wipes it and loads
+\texttt{create\_database.sql} and \texttt{sample\_data.sql} again, so every test
+starts from the same known data. The address and password of the test database are
+given in two environment variables; without them those tests are skipped, and the
+test run below loaded PostgreSQL fixtures and executed all database tests.
+
+\subsection{What is tested}
+
+\begin{center}
+\small
+\captionof{table}{Automated tests by module on the User integration branch}
+\label{tab:tests}
+\begin{tabularx}{\textwidth}{|L{2.6cm}|C{1.4cm}|Y|}
+  \hline
+  \textbf{Module} & \textbf{Tests} & \textbf{What they check}\\
+  \hline
+  \texttt{common} & 23 &
+    \texttt{RpcClient} against a fake server: a result, an error, an event, a
+    dropped connection, a timeout. \texttt{Wire}: many messages on one connection
+    still arrive; one message over the size or object limit, or a class from
+    outside the project, is refused.\\
+  \hline
+  \texttt{server} & 211 &
+    Network: a call without sign-in gets \texttt{NOT\_SIGNED\_IN}, a call with the
+    wrong role gets \texttt{FORBIDDEN}, events reach the right sessions, a lock
+    closes the user's sessions, a full round trip over a real socket.
+    Services on the real test database: every \texttt{AdminService} method,
+    including duplicate usernames and emails, soft delete, lock with its log entry,
+    and every count and chart compared with numbers known from the sample data.
+    \texttt{PasswordHasher} accepts the hashes in the sample data;
+    \texttt{SignInGuard}: the fifth wrong try blocks only that address, the block
+    ends after 15 minutes, and a right password resets the count.\\
+  \hline
+  \texttt{admin-client} & 64 &
+    Every screen on the in-memory \texttt{PreviewAdminService}: navigation, column
+    names, filters, add and edit forms with field errors, lock and unlock shared by
+    all screens, the year picker, and replies that arrive late.\\
+  \hline
+  \texttt{user-client} & 65 & Preview navigation and forms,
+    chat search and reporting controls, group permissions, background calls and
+    Swing updates after server events and decryption of bundled sample data.\\
+  \hline
+  \textbf{Total} & \textbf{363} & \\
+  \hline
+\end{tabularx}
+\end{center}
+
+On 16 December 2026, \texttt{mvnw.cmd verify} completed with 363 tests, 0 failures, 0 errors and 0 skipped on the User integration branch.
+
+\subsection{Test doubles and integration checks}
+\label{subsec:test-doubles}
+
+The client suites use in-memory service implementations to test Swing behavior
+with predictable data. The network and database integration suites also run
+real TCP sessions against a server backed by a disposable PostgreSQL database.
+The following test classes isolate the two external service dependencies:
+
+\begin{itemize}
+  \item \texttt{SmtpMailerTest} uses a local SMTP server to check the recipient,
+    envelope, subject and UTF-8 body, as well as timeout and connection errors.
+    \texttt{PasswordResetTest} injects a mailer to check that the new hash is saved
+    after a successful send and that a failed send preserves the previous one.
+  \item \texttt{LlmAssistantTest} uses a local HTTP endpoint to check Suggest and
+    Improve requests, reply parsing, context limits, timeouts and provider errors.
+    \texttt{ChatExtrasTest} checks the context passed to the assistant and verifies
+    that the service blocks AI calls in encrypted or closed conversations.
+\end{itemize}
+
+The 16 December run verified these integrations with local test doubles. A run
+against the team's SMTP and AI providers requires the corresponding deployment
+configuration. The external run results are pending.
+
+\subsection{Live application checks}
+
+Table~\ref{tab:live-scenarios} records checks performed against the server with
+multiple signed-in client sessions and the sample database. The automated tests
+cover the main service paths for these scenarios as well.
+
+\begingroup
+\small
+\begin{longtable}{|L{3cm}|L{\dimexpr\textwidth-7.1cm-6\tabcolsep-4\arrayrulewidth\relax}|L{4.1cm}|}
+  \caption{Live application checks and related regression tests}
+  \label{tab:live-scenarios}\\
+  \hline
+  \textbf{Scenario} & \textbf{Observed result} & \textbf{Evidence}\\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{Scenario} & \textbf{Observed result} & \textbf{Evidence}\\
+  \hline
+  \endhead
+  Live chat between User sessions &
+  A message sent from the second session appeared in the receiving Swing client
+  without a manual refresh. &
+  Figure~\ref{fig:guide-user-chat-live}, \texttt{ChatTest}\\
+  \hline
+  Admin action on an active User &
+  An Admin lock ended the live User session and sent the client back to sign-in.
+  The Admin view also listed a group created in the User app. &
+  \texttt{AdminServiceTest} and \texttt{GroupsTest}\\
+  \hline
+  Encrypted group message and search &
+  The User client opened the sample group. A new participant decoded the test
+  message, local search found it, and the server retained ciphertext. &
+  Figure~\ref{fig:guide-user-encrypted}, \texttt{EncryptionTest} and \texttt{GroupCryptoTest}\\
+  \hline
+  Key changes and spam moderation &
+  An administrator reshared the active key after a password change. The previous
+  key failed to open a new message after member removal. Moderation displayed
+  the message copy explicitly included in a report. &
+  \texttt{EncryptionTest} and \texttt{ChatExtrasTest}\\
+  \hline
+\end{longtable}
+\endgroup
+
+\subsection{Known limits}
+
+\begin{itemize}
+  \item Wrong sign-in tries are counted per IP address, so applications on one
+    computer share the count (Section~\ref{subsubsec:server}).
+  \item After password reset, old history stays unreadable if the new identity has no share for that version.
+    Recovery of the active key requires an administrator who can still open it.
+  \item An unexpected disconnect does not emit a friend presence event. Several
+    short calls still run on the Swing event dispatch thread.
+\end{itemize}

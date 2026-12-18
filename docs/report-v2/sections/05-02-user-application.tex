@@ -1,0 +1,153 @@
+\subsubsection{User application -- Java Swing}
+\label{subsubsec:client-user}
+
+The production client calls \texttt{UserService} through
+\texttt{ReconnectingUserService} and \texttt{RpcClient}. It opens the TCP connection
+on the first call and keeps the connection across sign-out. The server checks
+the session on each protected call. For local UI tests, \texttt{PreviewServer}
+implements the same interface with in-memory sample data.
+
+The RPC reader receives events off the Swing thread. \texttt{UserFrame} posts
+them to the event dispatch thread, where the open page fetches affected data
+again. Message and delivery events update the conversation, group events update
+the group and chat views, and friend and presence events update friend lists.
+An account lock, account deletion or lost connection returns the user to
+\textbf{Sign in} with the reason. Sign-in, password reset and AI calls run in a
+\texttt{SwingWorker} so the UI stays responsive during these operations.
+
+The network client wraps its service in \texttt{EncryptingUserService}. It opens
+the password-protected RSA private key at sign-in and generates an identity when
+needed. For an encrypted group, the sender encrypts the message with a versioned
+AES-GCM key, and clients unwrap their own copy of that key using RSA-OAEP.
+Membership changes and key rotation commit together when an administrator
+removes a member. Search decodes encrypted results locally. A reporter can
+explicitly send the decoded text of one message to the moderation queue.
+
+\paragraph{Navigation and screen list}
+\label{par:user-navigation}
+\mbox{}\par
+When it starts, the application opens the \textbf{Sign in} screen,
+separate from \textbf{Admin Sign in}. From there the user can go to \textbf{Register}
+or \textbf{Forgot password}. After signing in, the left sidebar is split into
+\textbf{Messages} (\textbf{Chat}, \textbf{Group}), \textbf{People}
+(\textbf{Friend}) and \textbf{Settings} (\textbf{Account}); the \textbf{Chat} screen
+opens first. Each function lives on exactly one screen; other screens only link to
+it. For example, the \textbf{Chat} button on the \textbf{Friend} page opens the
+conversation on the \textbf{Chat} page, and the \textbf{Create group} button opens
+the \textbf{Group} page's create form with the selected members.
+Table~\ref{tab:user-screen-map} maps the implemented screens to the
+assignment's function codes. Select a screen name to see it in the User guide.
+
+\begingroup
+\small
+\begin{longtable}{|L{4.3cm}|L{\dimexpr\textwidth-4.3cm-4\tabcolsep-3\arrayrulewidth\relax}|}
+  \caption{User screens}
+  \label{tab:user-screen-map}\\
+  \hline
+  \textbf{Screen} & \textbf{Functions and content}\\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{Screen} & \textbf{Functions and content}\\
+  \hline
+  \endhead
+  \hyperref[fig:guide-user-auth]{Sign in}
+  & \hyperlink{F02}{F02}. Username, password, the \textbf{Forgot password?} and
+  \textbf{Create account} links. Error messages when a field is empty, when the
+  username or password is wrong, and when an administrator has locked the account
+  (\hyperlink{F13}{F13}).\\
+  \hline
+  \hyperref[fig:guide-user-auth]{Register}
+  & \hyperlink{F01}{F01}. Username, full name, email, gender, date of birth and
+  address (both optional), password and confirmation. Every invalid field is marked
+  at once: username or email already used, invalid email or date of birth, password
+  shorter than 8 characters or not matching. The new account is signed in right
+  away.\\
+  \hline
+  \hyperref[fig:guide-user-reset]{Forgot password}
+  & \hyperlink{F04}{F04}. Enter the account's email; the system generates a random
+  password and sends it by email. The SMTP sender delivers the password and the server saves its hash after a successful send.\\
+  \hline
+  \hyperref[fig:guide-user-chat-live]{Chat}
+  & \hyperlink{F10}{F10}, \hyperlink{F11}{F11}, \hyperlink{F12}{F12} (group chat).
+  One list for private and group conversations, with a name filter, an online dot
+  and a lock icon for encrypted groups. My last message shows \textbf{Sent} when the
+  server has it (group messages), \textbf{Waiting} when the recipient is offline and
+  \textbf{Delivered} when the recipient has it: at once if they are online, or when
+  they sign in again. The status is derived from \texttt{Message.deliveredAt}.
+  Select one or more messages to \textbf{Delete for me} or \textbf{Report spam} (only
+  one received message not reported yet, with a reason); \textbf{Clear history}
+  clears the whole history for the current user only. \textbf{Search in chat} and
+  \textbf{Search all messages} search one or all conversations and jump to the
+  message. \textbf{Suggest} and \textbf{Improve} call the AI assistant to suggest or
+  rewrite a message; both are refused in encrypted groups because the assistant may
+  not read encrypted content. A chat with someone I blocked, someone who blocked me,
+  or an account locked by an administrator (\hyperlink{F13}{F13}) shows a
+  \textbf{Blocked} or \textbf{Locked} label and replaces the message box with an
+  explanation.\\
+  \hline
+  \hyperref[fig:guide-user-group]{Group}
+  & \hyperlink{F12}{F12}. Group list with a name and role filter.
+  \textbf{Create group} needs a group name and at least one other username.
+  A group always has at least two people, so a member cannot be removed when only two
+  are left. The group detail has \textbf{Rename}, \textbf{Add member},
+  \textbf{Open chat} and the member table. Rename, add, promote and remove actions
+  require a group administrator. The encryption toggle also requires a group administrator. A member whose account is locked carries the
+  \textbf{Locked} label: a group admin can only \textbf{Remove} them, not
+  \textbf{Make admin} them or add the account again. A removed member is recorded with
+  \texttt{leftAt}, so their earlier messages stay in the history.\\
+  \hline
+  \hyperref[fig:guide-user-friends]{Friend}
+  & \hyperlink{F06}{F06}--\hyperlink{F09}{F09}. \textbf{Friends} tab: name filter,
+  online/offline status, \textbf{Chat}, \textbf{Unfriend}, \textbf{Block}.
+  \textbf{Online} tab: online friends, select several people to create a group.
+  \textbf{Requests} tab: accept or decline received requests, see sent requests.
+  \textbf{Find people} tab: search by name or username, never showing people who
+  blocked you; actions depend on the relationship (\textbf{Add friend},
+  \textbf{Accept}, \textbf{Chat}, \textbf{Create group}, \textbf{Block}). A blocked
+  person cannot send a friend request. A locked account carries the \textbf{Locked}
+  label and accepts no actions: a locked friend only has \textbf{Unfriend}, a request
+  from a locked account only has \textbf{Decline}, and \textbf{Find people} shows no
+  buttons for it.\\
+  \hline
+  \hyperref[fig:guide-user-account]{Account}
+  & \hyperlink{F03}{F03}, \hyperlink{F05}{F05}. Profile card; \textbf{Edit profile}
+  updates the full name, email, gender, date of birth and address; the username cannot
+  be changed. \textbf{Change password} asks for the current password, the new password
+  and its confirmation. \textbf{Sign Out} in the sidebar returns to the sign-in
+  screen.\\
+  \hline
+\end{longtable}
+\endgroup
+
+\paragraph{\texttt{UserService} methods}
+\mbox{}\par
+The User screens call the shared \texttt{UserService} interface. The server
+authorizes protected calls with the signed-in user's session.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\small
+\captionof{table}{User service methods by feature}
+\label{tab:user-service}
+\begin{tabularx}{\textwidth}{|C{1.8cm}|Y|}
+\hline
+\textbf{Function} & \textbf{Representative methods}\\
+\hline
+F01--F05 & \texttt{register}, \texttt{signIn}, \texttt{signOut}, \texttt{me},
+  \texttt{updateProfile}, \texttt{resetPassword}, \texttt{changePassword}\\
+\hline
+F06--F09 & \texttt{friends}, \texttt{online}, \texttt{requests}, \texttt{sent},
+  \texttt{accept}, \texttt{decline}, \texttt{unfriend}, \texttt{block},
+  \texttt{findPeople}, \texttt{sendRequest}\\
+\hline
+F10--F11 & \texttt{reportSpam}, \texttt{chats}, \texttt{chatWith}, \texttt{messages},
+  \texttt{send}, \texttt{delete}, \texttt{clearHistory}, \texttt{search},
+  \texttt{searchAll}, \texttt{suggest}, \texttt{improve}\\
+\hline
+F12 & \texttt{groups}, \texttt{group}, \texttt{createGroup}, \texttt{rename},
+  \texttt{addMember}, \texttt{makeAdmin}, \texttt{removeMember}, \texttt{setEncrypted}\\
+\hline
+\end{tabularx}
+\end{minipage}
+\end{center}
