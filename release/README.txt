@@ -11,6 +11,7 @@ RushDL ChatApp - release (Java 21 or newer, PostgreSQL 17)
    Nothing else needs changing.
 
 3. Start, in this order, from THIS folder (the config is read from the working directory)
+   java "-Dchatapp.config=../chatapp.properties" -jar server.jar
    java -jar server.jar
    java -jar admin.jar      (admin app)
    java -jar user.jar       (user app, start as many as you like)
