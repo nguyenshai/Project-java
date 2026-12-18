@@ -101,8 +101,9 @@ class AdminClientTest {
     void anUnreachableServerIsAConnectionError() throws IOException {
         int port = listener.getLocalPort();
         listener.close();
-        AdminClient lost = new AdminClient(() -> new RpcClient("localhost", port));
-        assertEquals(Code.CONNECTION, assertThrows(ServiceException.class, () -> lost.signIn("a", "b")).code());
+        try (AdminClient lost = new AdminClient(() -> new RpcClient("localhost", port))) {
+            assertEquals(Code.CONNECTION, assertThrows(ServiceException.class, () -> lost.signIn("a", "b")).code());
+        }
     }
 
     @Test

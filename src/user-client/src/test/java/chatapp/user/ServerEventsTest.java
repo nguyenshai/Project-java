@@ -2,7 +2,6 @@ package chatapp.user;
 
 import chatapp.common.ServiceException;
 import chatapp.common.ServiceException.Code;
-import chatapp.common.dto.user.Views.Chat;
 import chatapp.common.dto.user.Views.Group;
 import chatapp.common.net.ServerEvent;
 import chatapp.common.net.ServerEvent.Type;
@@ -11,7 +10,6 @@ import chatapp.user.preview.PreviewServer;
 import chatapp.user.ui.ServerEvents;
 import chatapp.user.ui.UserFrame;
 import chatapp.user.ui.auth.Login;
-import chatapp.user.ui.shared.Dialogs;
 import chatapp.user.ui.shared.RowTable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;

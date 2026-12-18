@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import static org.junit.jupiter.api.Assertions.*;
 
+@SuppressWarnings("resource") // the links are fakes: nothing real to close
 class ReconnectingUserServiceTest {
 
     /** A hand-written link: it counts calls, can be "disconnected", and its service throws {@code failure} from me(). */

@@ -1,7 +1,6 @@
 package chatapp.user.ui.auth;
 
 import chatapp.common.service.UserService;
-import chatapp.common.ServiceException;
 import chatapp.user.ui.shared.Background;
 import chatapp.user.ui.shared.Form;
 import chatapp.user.ui.shared.Ui;

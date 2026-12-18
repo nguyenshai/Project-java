@@ -1,6 +1,5 @@
 package chatapp.user.net;
 
-import chatapp.common.ServiceException;
 import chatapp.common.net.ClientConfig;
 import chatapp.common.net.ServerEvent;
 import chatapp.common.service.UserService;

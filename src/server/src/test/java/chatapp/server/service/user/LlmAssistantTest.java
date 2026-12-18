@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
+@SuppressWarnings("resource") // false alarm: try-with-resources closes FakeLlm through answers()
 class LlmAssistantTest {
 
     private static final String KEY = "test-key";
