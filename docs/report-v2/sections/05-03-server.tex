@@ -49,6 +49,7 @@ are thrown as \texttt{ServiceException(RULE)} with a field message; any other
 error becomes a generic \texttt{SERVER} reply and the detail goes to the server log.
 The log never contains passwords, hashes or message text.
 
+\Needspace{4\baselineskip}
 \paragraph{Design decision: wrong sign-ins are limited per IP address}
 \mbox{}\par
 A limit per connection did not stop guessing: the client could open a new

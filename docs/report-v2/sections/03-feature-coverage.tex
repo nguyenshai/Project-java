@@ -3,19 +3,20 @@
 
 This section lists every item of the assignment~\cite{ref:assignment} with its
 function code, the screen where it is found, and its status in this submission.
-\textbf{Done} means the function works end to end: the client calls the server,
-the server reads or writes PostgreSQL, and the result is shown. Sorting is done by
-clicking a column header in any table.
+\textbf{Implemented} means the feature is available in the application.
+Password reset uses the configured SMTP service and the chat assistant uses
+the configured AI endpoint (Section~\ref{subsec:installation}). Click a column
+header on a sortable table to change the order.
 
 \newcommand{\fcode}[1]{\hypertarget{#1}{\texttt{#1}}}
-\newcommand{\done}{\textbf{Done}}
+\newcommand{\done}{Implemented}
 
 \subsection{Administrator subsystem}
 
 \begingroup
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{longtable}{|C{1.1cm}|L{\dimexpr\textwidth-8.3cm-8\tabcolsep-5\arrayrulewidth\relax}|L{5.4cm}|C{1.8cm}|}
+\begin{longtable}{|C{1.1cm}|L{\dimexpr\textwidth-7.9cm-8\tabcolsep-5\arrayrulewidth\relax}|L{4.5cm}|L{2.3cm}|}
   \caption{Coverage of the administrator functions}
   \label{tab:coverage-admin}\\
   \hline
@@ -62,10 +63,8 @@ clicking a column header in any table.
 \end{longtable}
 \endgroup
 
-\noindent\textbf{Time period.} The assignment says ``choose a period'' for
-F16, F17 and F20 and ``choose a year'' for the charts. The team uses one calendar
-year for all of them, chosen once with the shared \textbf{Period} picker, so the
-lists and the charts always agree.
+The shared \textbf{Period} picker selects the reporting year for the relevant
+lists and monthly charts (Figure~\ref{fig:guide-admin-period}).
 
 \subsection{User subsystem}
 
@@ -73,7 +72,7 @@ lists and the charts always agree.
 \begingroup
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{longtable}{|C{1.1cm}|L{\dimexpr\textwidth-8.3cm-8\tabcolsep-5\arrayrulewidth\relax}|L{5.4cm}|C{1.8cm}|}
+\begin{longtable}{|C{1.1cm}|L{\dimexpr\textwidth-7.9cm-8\tabcolsep-5\arrayrulewidth\relax}|L{4.5cm}|L{2.3cm}|}
   \caption{Coverage of the user functions}
   \label{tab:coverage-user}\\
   \hline
@@ -84,61 +83,61 @@ lists and the charts always agree.
   \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Status}\\
   \hline
   \endhead
-  \fcode{F01} & 1. Register an account & Register & Implemented\\
+  \fcode{F01} & 1. Register an account & Register & \done\\
   \hline
-  \fcode{F02} & 5. Sign in & Sign in & Implemented\\
+  \fcode{F02} & 5. Sign in & Sign in & \done\\
   \hline
-  \fcode{F03} & 2. Update account information & Account & Implemented\\
+  \fcode{F03} & 2. Update account information & Account & \done\\
   \hline
-  \fcode{F04} & 3. Reset the password: random password sent by email & Forgot password & Requires SMTP\\
+  \fcode{F04} & 3. Reset the password: random password sent by email & Forgot password & \done\\
   \hline
-  \fcode{F05} & 4. Change the password & Account & Implemented\\
+  \fcode{F05} & 4. Change the password & Account & \done\\
   \hline
-  \fcode{F06} & 6a. Friend list with name filter and online/offline status & Friend & Implemented\\
+  \fcode{F06} & 6a. Friend list with name filter and online/offline status & Friend & \done\\
   \hline
-   & 6b. Find by name and send a friend request & Friend & Implemented\\
+   & 6b. Find by name and send a friend request & Friend & \done\\
   \hline
-   & 6c. Unfriend & Friend & Implemented\\
+   & 6c. Unfriend & Friend & \done\\
   \hline
-   & 6d. Block and unfriend; the blocked person cannot send a request again & Friend & Implemented\\
+   & 6d. Block and unfriend; the blocked person cannot send a request again & Friend & \done\\
   \hline
-  \fcode{F07} & 7a--b. Friend requests with name filter; accept or decline & Friend: requests & Implemented\\
+  \fcode{F07} & 7a--b. Friend requests with name filter; accept or decline & Friend: requests & \done\\
   \hline
-  \fcode{F08} & 8. Online friends with name filter; chat, create a group & Friend & Implemented\\
+  \fcode{F08} & 8. Online friends with name filter; chat, create a group & Friend & \done\\
   \hline
-  \fcode{F09} & 9. Find people by username or name (people who blocked me are hidden); chat, create a group & Friend: find people & Implemented\\
+  \fcode{F09} & 9. Find people by username or name (people who blocked me are hidden); chat, create a group & Friend: find people & \done\\
   \hline
-  \fcode{F10} & 10. Report spam & Chat & Implemented\\
+  \fcode{F10} & 10. Report spam & Chat & \done\\
   \hline
-  \fcode{F11} & 11a. Real-time messages when the friend is online & Chat & Implemented\\
+  \fcode{F11} & 11a. Real-time messages when the friend is online & Chat & \done\\
   \hline
-   & 11b. Messages kept for an offline friend & Chat & Implemented\\
+   & 11b. Messages kept for an offline friend & Chat & \done\\
   \hline
-   & 11c. Chat history & Chat & Implemented\\
+   & 11c. Chat history & Chat & \done\\
   \hline
-   & 11d. Delete the whole history & Chat & Implemented\\
+   & 11d. Delete the whole history & Chat & \done\\
   \hline
-   & 11e. Delete one or several messages & Chat & Implemented\\
+   & 11e. Delete one or several messages & Chat & \done\\
   \hline
-   & 11f. Search one conversation and jump to the result & Chat & Implemented\\
+   & 11f. Search one conversation and jump to the result & Chat & \done\\
   \hline
-   & 11g. Search all conversations and jump to the result & Chat & Implemented\\
+   & 11g. Search all conversations and jump to the result & Chat & \done\\
   \hline
-   & 11h. LLM rewrites or suggests a message & Chat & Requires AI endpoint\\
+   & 11h. LLM rewrites or suggests a message & Chat & \done\\
   \hline
-  \fcode{F12} & 12a. Create a group with at least one other username & Group & Implemented\\
+  \fcode{F12} & 12a. Create a group with at least one other username & Group & \done\\
   \hline
-   & 12b. Rename a group & Group & Implemented\\
+   & 12b. Rename a group & Group & \done\\
   \hline
-   & 12c. Add members & Group & Implemented\\
+   & 12c. Add members & Group & \done\\
   \hline
-   & 12d. Make a member a group admin & Group & Implemented\\
+   & 12d. Make a member a group admin & Group & \done\\
   \hline
-   & 12e. Remove a member (group admins only) & Group & Implemented\\
+   & 12e. Remove a member (group admins only) & Group & \done\\
   \hline
-   & 12f. Group chat & Group & Implemented\\
+   & 12f. Group chat & Group & \done\\
   \hline
-   & 12g. Group encryption & Group & Implemented\\
+   & 12g. Group encryption & Group & \done\\
   \hline
 \end{longtable}
 \endgroup
@@ -164,7 +163,7 @@ lists and the charts always agree.
   \hline
   Report & This document.\\
   \hline
-  Self-assessment & On the course template.\\
+  Self-assessment & Each member completes a separate copy of the course form.\\
   \hline
 \end{tabularx}
 \end{center}

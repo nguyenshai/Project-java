@@ -19,7 +19,7 @@ for example the sender and the receiver of a friend request.
     \texttt{(conversationId, userId)}.
   \item \textbf{Conversations and messages:}
     every message belongs to one conversation. The pair
-    \texttt{(conversationId, senderId)} in \texttt{Message}
+    \texttt{(conversationId,}\allowbreak\ \texttt{senderId)} in \texttt{Message}
     references the primary key of \texttt{ConversationMember}, which ensures
     the sender has a membership record in that conversation.
     Whether the sender is still a member when sending is checked by the server.
@@ -108,12 +108,12 @@ the whole business logic.
 \paragraph{Clearing history and group encryption}
 \mbox{}\par
 
-The proposed design treats clearing history as removing it for the person who does
+The design treats clearing history as removing it for the person who does
 it. \texttt{HiddenMessage} records each hidden message;
 \texttt{ConversationMember.historyClearedAt} marks the point before which the whole
 history is cleared for that member. When messages are read, hidden messages and
 messages before that point are not shown to that person; other participants keep
-their history. The team confirms this interpretation when the design is finalised.
+their history. The team adopted this interpretation.
 
 Group encryption follows the end-to-end model of encrypted group chats in
 Facebook Messenger~\cite{ref:messenger-e2ee}: the server stores and forwards only ciphertext and never

@@ -10,6 +10,11 @@ Moderate} (Chat Groups, Spam Reports) and \textbf{Analyze Usage} (Analytics).
 \textbf{Sign Out} returns to the sign-in page; if the connection is lost, the
 application also returns there with a message.
 
+\paragraph{Navigation and screen list}
+\mbox{}\par
+Select a screen name in Table~\ref{tab:admin-screen-map} to see a screenshot
+of the running application in the administrator guide.
+
 \begingroup
 \small
 \begin{longtable}{|L{3.4cm}|L{\dimexpr\textwidth-3.4cm-4\tabcolsep-3\arrayrulewidth\relax}|}
@@ -23,11 +28,11 @@ application also returns there with a message.
   \textbf{Screen} & \textbf{Functions and content}\\
   \hline
   \endhead
-  Admin Sign in &
+  \hyperref[fig:guide-admin-login]{Admin Sign in} &
   Username and password. The server checks the password and the role; wrong tries
-  are limited per computer (Section~\ref{subsubsec:server}).\\
+  are limited per IP address (Section~\ref{subsubsec:server}).\\
   \hline
-  Users &
+  \hyperref[fig:guide-admin-users]{Users} &
   \hyperlink{F13}{F13}. Account list with search and status filter; profile with
   \textbf{Edit user}, \textbf{Update password}, \textbf{Lock account} /
   \textbf{Unlock account} and \textbf{Delete account}; \textbf{Add user}. The
@@ -35,23 +40,23 @@ application also returns there with a message.
   Field errors from the server (for example a username already used) are shown next
   to the field.\\
   \hline
-  Account History &
+  \hyperref[fig:guide-admin-history]{Account History} &
   \hyperlink{F14}{F14}, \hyperlink{F17}{F17}. \textbf{Sign-ins}: time, username and
   full name across the system. \textbf{New Accounts}: accounts created in the
-  selected year, with search and a monthly chart.\\
+  selected year, with search by name, username or email and a monthly chart.\\
   \hline
-  Chat Groups &
+  \hyperref[fig:guide-admin-moderation]{Chat Groups} &
   \hyperlink{F15}{F15}. Group list with search; the detail shows the creator,
   creation time, members and group admins, and an \textbf{Activity} list of what
-  happened in the group.\\
+  happened in the group, and a \textbf{Monitoring} tab built from the same group events and messages.\\
   \hline
-  Spam Reports &
+  \hyperref[fig:guide-admin-moderation]{Spam Reports} &
   \hyperlink{F16}{F16}. \textbf{Reports}: one row per report, filtered by the
-  selected year and a username. \textbf{By account}: reports grouped by the reported
+  selected year and by username or email. \textbf{By account}: reports grouped by the reported
   account, with its lock history. The report detail shows the reporter, the
   reported account, the reason and the message, and \textbf{Lock account}.\\
   \hline
-  Analytics &
+  \hyperref[fig:guide-admin-charts]{Analytics} &
   \hyperlink{F18}{F18}--\hyperlink{F21}{F21}. \textbf{Overview}: monthly charts of
   registrations, sign-ins, active users and messages sent. \textbf{Friend Counts}:
   direct friends and friends of friends, with a $=$, $<$, $>$ filter.
@@ -76,7 +81,7 @@ All methods need a signed-in administrator, except \texttt{signIn}.
 \begingroup
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{longtable}{|C{1.4cm}|L{\dimexpr\textwidth-1.4cm-4\tabcolsep-3\arrayrulewidth\relax}|}
+\begin{longtable}{|C{1.8cm}|L{\dimexpr\textwidth-1.8cm-4\tabcolsep-3\arrayrulewidth\relax}|}
   \caption{\texttt{AdminService} methods by function}
   \label{tab:admin-service}\\
   \hline

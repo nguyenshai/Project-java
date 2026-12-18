@@ -1,14 +1,18 @@
-\documentclass[13pt,a4paper]{extarticle}
+\documentclass[a4paper,11pt]{article}
 
-% Shared setup: packages, fonts, margins, table formatting and \placeholder.
+% Shared typography, color and page furniture.
 \input{config/preamble}
+\input{config/header-footer}
 
 \begin{document}
 
+\hypersetup{pageanchor=false}
 \input{cover/titlepage}
 
+\pagestyle{report}
 \pagenumbering{roman}
-\tableofcontents
+\hypersetup{pageanchor=true}
+{\small\setstretch{1.05}\tableofcontents}
 
 \clearpage
 
@@ -18,7 +22,6 @@
 \clearpage
 \input{sections/02-task-assignment}
 
-\clearpage
 \input{sections/03-feature-coverage}
 
 \clearpage

@@ -51,7 +51,7 @@ and why it matters. The details are in Section~\ref{sec:system-design}.
     the same step, so the user is signed out at once instead of at the next sign-in.
 
   \item \textbf{The interface never freezes.}
-    Every call to the server runs on a background thread (\texttt{Background} in the
+    Slow calls to the server run on a background thread (\texttt{Background} in the
     Admin application). Each request carries a ticket; a late reply to an older
     request (for example, after the administrator typed a new search) is dropped,
     so the table never shows stale results.

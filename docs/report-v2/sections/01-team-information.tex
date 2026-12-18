@@ -35,7 +35,7 @@ Team \textbf{RushDL - 13}, class \textbf{24KTPM2}, has two members:
   (source code, \texttt{script/}, the LaTeX source of this report)\\
   \hline
   YouTube demo &
-  \placeholder{link to the demo video of both subsystems}\\
+  \url{https://youtu.be/Vh62Q5tl1E0} (Admin and User application demo)\\
   \hline
 \end{tabularx}
 \end{center}
@@ -45,7 +45,7 @@ Team \textbf{RushDL - 13}, class \textbf{24KTPM2}, has two members:
 Version 1 (20\%) delivered the interface of both subsystems and the database
 design. Version 2 (80\%) turns them into a working system~\cite{ref:assignment}:
 the administrator and user applications talk to one Spring Boot server over TCP
-sockets, and the server keeps all data in PostgreSQL. The submission holds the
+sockets, and the server keeps all data in PostgreSQL. The assignment calls for the
 runnable source code, the \texttt{release/} folder (two client jars, the server
 jar and one configuration file), the database scripts, the commit screenshots
 and this report.
@@ -99,8 +99,8 @@ for working on one code base:
     and refuses \texttt{git add -A}, so files are staged one by one and no secret
     file is committed by accident.
   \item \textbf{No secrets in Git:}
-    database, mail and LLM passwords live only in the ignored
-    \texttt{chatapp.properties}; the repository holds an example file.
+    keep database, mail and LLM credentials in the local configuration file
+    \texttt{chatapp.properties}. The repository holds an example file.
   \item \textbf{Daily update:}
     done, next, blocked, and any contract change.
 \end{enumerate}

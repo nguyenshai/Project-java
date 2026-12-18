@@ -1,9 +1,9 @@
-% Cover based on the cover_page.tex template provided by the team.
+% Cover adapted from the 4gotten course report.
 % Only the template's layout is kept; the content is the confirmed team information.
 \begin{titlepage}
 \thispagestyle{empty}
 \begin{tikzpicture}[remember picture,overlay,inner sep=0,outer sep=0]
-  \draw[blue!70!black,line width=4pt]
+  \draw[ReportNavy,line width=4pt]
     ([xshift=-1.5cm,yshift=-2cm]current page.north east) coordinate (A) --
     ([xshift=1.5cm,yshift=-2cm]current page.north west) coordinate (B) --
     ([xshift=1.5cm,yshift=2cm]current page.south west) coordinate (C) --
@@ -31,16 +31,21 @@
   {\large\bfseries UNIVERSITY OF SCIENCE}\\
   {\large FACULTY OF INFORMATION TECHNOLOGY}
 
-  \vspace{0.4cm}
-  \includegraphics[width=7cm]{images/logo-khtn.png}
-
-  \vspace{0.2cm}
-  {\Large\bfseries JAVA APPLICATION PROGRAMMING}
-
   \vspace{0.6cm}
-  {\LARGE\bfseries FINAL PROJECT REPORT}\\[0.3cm]
-  {\Huge\bfseries CHAT SYSTEM}\\[0.35cm]
-  {\large Version 2 -- Working system}
+  \includegraphics[width=6.1cm]{images/logo-khtn.png}
+
+  \vspace{0.35cm}
+  {\Large\bfseries JAVA APPLICATION PROGRAMMING}\par
+  \vspace{0.5cm}
+  {\color{ReportNavy}\rule{0.78\textwidth}{1.15pt}}\par
+  \vspace{0.35cm}
+  {\Huge\bfseries\color{ReportNavy} CHAT SYSTEM}\par
+  \vspace{0.28cm}
+  {\Large\bfseries Final Project Report}\par
+  \vspace{0.26cm}
+  {\large Version 2 \enspace|\enspace Working System}\par
+  \vspace{0.35cm}
+  {\color{ReportNavy}\rule{0.78\textwidth}{1.15pt}}\par
 
   \vspace{0.5cm}
   {\Large\bfseries TEAM RushDL - 13}\\[0.2cm]
@@ -55,7 +60,7 @@
   \end{tabular}
 
   \vfill
-  Submission date: \placeholder{dd/mm/2026}
+  {\large Ho Chi Minh City, December 2026}
   \vspace{0.5cm}
 \end{center}
 \end{titlepage}

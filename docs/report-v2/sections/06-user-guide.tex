@@ -1,5 +1,10 @@
-\section{User guide}
+\section{User and administrator guide}
 \label{sec:user-guide}
+
+Follow the installation steps before opening either client. The
+\hyperref[subsec:guide-admin]{administrator walkthrough} covers account
+management, moderation and analytics. The \hyperref[subsec:guide-user]{user
+walkthrough} covers accounts, friends, conversations and encrypted groups.
 
 \subsection{Installation}
 \label{subsec:installation}
@@ -39,8 +44,8 @@ java -jar server.jar
     for users. Several user applications can run at once.
 \end{enumerate}
 
-\placeholder{Châu Vũ Trung: check these commands against the release build (T11)
-and add a screenshot of the running server.}
+These commands follow the release instructions in
+\href{https://github.com/nguyenshai/Project-java/tree/9cb27c2/release}{the T11 build on GitHub}.
 
 \begin{center}
 \small
@@ -126,8 +131,9 @@ the selected year, with a search box and a monthly chart.
 
 \paragraph{Chat groups (F15)}
 \mbox{}\par
-Open \textbf{Chat Groups}, search by name, and click a group to see its members, its
-group admins and its activity.
+Open \textbf{Chat Groups}. Search by name and sort by the name or creation
+date column. Open a group to inspect its member list, administrator roles and
+activity history.
 
 \paragraph{Spam reports (F16)}
 \mbox{}\par
@@ -201,6 +207,12 @@ email and change it in \textbf{Account}.
 \label{fig:guide-user-auth}
 \end{center}
 
+\begin{center}
+\includegraphics[width=.55\linewidth]{images/user-swing-forgot-password.png}
+\captionof{figure}{Password reset form in the User client.}
+\label{fig:guide-user-reset}
+\end{center}
+
 \paragraph{Edit a profile or change a password (F03, F05)}
 \mbox{}\par
 Open \textbf{Account}. Select \textbf{Edit profile}, adjust the details and select
@@ -211,6 +223,7 @@ enter the current password and repeat the new password before confirming.
 \includegraphics[width=.48\linewidth]{images/user-swing-edit-profile.png}\hfill
 \includegraphics[width=.48\linewidth]{images/user-swing-change-password.png}
 \captionof{figure}{Profile editing and password change.}
+\label{fig:guide-user-account}
 \end{center}
 
 \Needspace{11\baselineskip}
@@ -226,6 +239,7 @@ and select \textbf{Add friend} to send a request.
 \includegraphics[width=.48\linewidth]{images/user-swing-friends.png}\hfill
 \includegraphics[width=.48\linewidth]{images/user-swing-requests.png}
 \captionof{figure}{The friends and requests tabs.}
+\label{fig:guide-user-friends}
 \end{center}
 
 \paragraph{Chat, search, report or ask the assistant (F10, F11)}
@@ -243,6 +257,7 @@ configured.
 \begin{center}
 \includegraphics[width=\linewidth]{images/user-swing-chat-live.png}
 \captionof{figure}{A live private conversation after a message from the second User session.}
+\label{fig:guide-user-chat-live}
 \end{center}
 
 \Needspace{11\baselineskip}
@@ -262,11 +277,13 @@ the administrators reviewing the report.
 \includegraphics[width=.48\linewidth]{images/user-swing-create-group.png}\hfill
 \includegraphics[width=.48\linewidth]{images/user-swing-group-detail.png}
 \captionof{figure}{Creating a group and managing its membership.}
+\label{fig:guide-user-group}
 \end{center}
 
 \begin{center}
 \includegraphics[width=.8\linewidth]{images/user-swing-encrypted.png}
 \captionof{figure}{The User client decrypting the sample Java Study Group conversation.}
+\label{fig:guide-user-encrypted}
 \end{center}
 
 \Needspace{10\baselineskip}

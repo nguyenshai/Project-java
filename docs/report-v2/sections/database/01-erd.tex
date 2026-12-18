@@ -17,14 +17,17 @@ In the figure, PK is a primary key, FK a foreign key and UK a unique value;
 a question mark marks an attribute that may have no value. The symbols 1 and 0..N
 show a one-to-many relationship, where the many side may have no records yet.
 
-\begin{landscape}
-\begin{figure}[p]
+\begin{center}
+\begin{minipage}{\linewidth}
   \centering
-  \includegraphics[width=\linewidth,height=0.83\textheight,keepaspectratio]{images/ERD-chatapp-v1.drawio.png}
-  \caption{Entity relationship diagram of the chat system.}
+  \includegraphics[width=\linewidth,keepaspectratio]{images/ERD-chatapp-v1.drawio.png}
+  \captionof{figure}{Entity relationship diagram of the chat system.}
   \label{fig:erd-chatapp-v1}
-\end{figure}
-\end{landscape}
+\end{minipage}
+\end{center}
+Open the
+\href{https://github.com/nguyenshai/Project-java/blob/c319314/docs/report-v2/images/ERD-chatapp-v1.drawio.png}{full-size ERD}
+to zoom into individual relationships.
 
 Entity and attribute names in the text match the diagram. Data types in the ERD
 are logical; string lengths, default values and the on-delete policy are set in

@@ -12,6 +12,7 @@ list with the status of each function is in Section~\ref{sec:feature-coverage}.
 
 \newcommand{\task}[1]{\hypertarget{task-#1}{\texttt{#1}}}
 \newcommand{\tref}[1]{\hyperlink{task-#1}{#1}}
+\newcommand{\taskcommit}[1]{\href{https://github.com/nguyenshai/Project-java/commit/#1}{\texttt{#1}}}
 
 \begingroup
 \small
@@ -96,7 +97,6 @@ list with the status of each function is in Section~\ref{sec:feature-coverage}.
 \noindent\textbf{Cross-checks:} after each part, each member tests the other
 member's functions against the assignment and lists the bugs found.
 
-\clearpage
 \subsection{Results}
 \label{subsec:task-results}
 
@@ -118,94 +118,97 @@ evidence links to the commit on GitHub.
   \hline
   \endhead
   \tref{T0} & Châu Vũ Trung & Cleaned \texttt{main}; added the V2 plan and task lists. & 02/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/cb77409}{\texttt{cb77409}}\\
+    \taskcommit{cb77409}\\
   \hline
   \tref{T1} & Châu Vũ Trung & Shared contract in \texttt{common}. & 02/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/a4c0a03}{\texttt{a4c0a03}}\\
+    \taskcommit{a4c0a03}\\
   \hline
   \tref{T2} & Châu Vũ Trung & \texttt{RpcClient}, \texttt{ClientConfig}, shared \texttt{Wire} rules. & 02/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/2043148}{\texttt{2043148}}\\
+    \taskcommit{2043148}\\
   \hline
   \tref{T3} & Châu Vũ Trung & TCP server, dispatcher with role checks, \texttt{EventHub}. & 02/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/f1cace5}{\texttt{f1cace5}}\\
+    \taskcommit{f1cace5}\\
   \hline
   \tref{T4} & Châu Vũ Trung & \texttt{Db.tx}, \texttt{PasswordHasher}, \texttt{AccountDao}, database test base;
     server and network guide for the team. & 02/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/97f27fe}{\texttt{97f27fe}},
-    \href{https://github.com/nguyenshai/Project-java/commit/1b7b67b}{\texttt{1b7b67b}}\\
+    \taskcommit{97f27fe},
+    \taskcommit{1b7b67b}\\
   \hline
   \tref{T5} & Châu Vũ Trung & \texttt{AdminService} contract; admin sign-in end to end. & 02/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/0c8d73b}{\texttt{0c8d73b}},
-    \href{https://github.com/nguyenshai/Project-java/commit/9713fa3}{\texttt{9713fa3}}\\
+    \taskcommit{0c8d73b},
+    \taskcommit{9713fa3}\\
   \hline
   \tref{T6} & Châu Vũ Trung & Users (F13) on the server and the Users pages on \texttt{AdminService}. & 02/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/b03b2b9}{\texttt{b03b2b9}},
-    \href{https://github.com/nguyenshai/Project-java/commit/8b5f96e}{\texttt{8b5f96e}}\\
+    \taskcommit{b03b2b9},
+    \taskcommit{8b5f96e}\\
   \hline
   \tref{T7} & Châu Vũ Trung & Account History (F14, F17). & 02/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/4b5736a}{\texttt{4b5736a}}\\
+    \taskcommit{4b5736a}\\
   \hline
   \tref{T8} & Châu Vũ Trung & Chat Groups (F15); fixes found in review. & 03/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/0000acf}{\texttt{0000acf}},
-    \href{https://github.com/nguyenshai/Project-java/commit/b232163}{\texttt{b232163}}\\
+    \taskcommit{0000acf},
+    \taskcommit{b232163}\\
   \hline
   \tref{T9} & Châu Vũ Trung & Spam Reports (F16). & 03/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/78bf75c}{\texttt{78bf75c}}\\
+    \taskcommit{78bf75c}\\
   \hline
   \tref{T10} & Châu Vũ Trung & Analytics (F18--F21). & 03/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/b74bc8f}{\texttt{b74bc8f}}\\
+    \taskcommit{b74bc8f}\\
   \hline
   \tref{T3}, \tref{T6} & Châu Vũ Trung & Review fixes: size limits per message, sign-in limit
     per IP address, time zone, table resize. & 03/12/2026 &
-    \href{https://github.com/nguyenshai/Project-java/commit/4c1eed4}{\texttt{4c1eed4}},
-    \href{https://github.com/nguyenshai/Project-java/commit/08dac6e}{\texttt{08dac6e}}\\
+    \taskcommit{4c1eed4},
+    \taskcommit{08dac6e}\\
   \hline
-  \tref{T11} & Châu Vũ Trung & \placeholder{release build} & \placeholder{date} & \placeholder{commit}\\
+  \tref{T11} & Châu Vũ Trung & Packaged the server and both client JARs with the shared configuration file. & 15/12/2026 & \taskcommit{9cb27c2}\\
   \hline
-  \tref{T12} & Châu Vũ Trung & \placeholder{V2 report assembled} & \placeholder{date} & \placeholder{commit}\\
+  \tref{T12} & Châu Vũ Trung & Created the V2 report structure and documented the Admin subsystem. & 03/12/2026 & \taskcommit{9a2d705}\\
   \hline
-  \tref{H0} & Nguyễn Sơn Hải & Database and Maven setup on the User branch. & 02/12/2026 & \texttt{61400ec}\\
+  \tref{H0} & Nguyễn Sơn Hải & Database and Maven setup on the User branch. & 02/12/2026 & \taskcommit{61400ec}\\
   \hline
-  \tref{H1} & Nguyễn Sơn Hải & \texttt{UserService} interface and shared User DTOs. & 02/12/2026 & \texttt{bbd3f02}, \texttt{6a674cc}\\
+  \tref{H1} & Nguyễn Sơn Hải & \texttt{UserService} interface and shared User DTOs. & 02/12/2026 & \taskcommit{bbd3f02}, \taskcommit{6a674cc}\\
   \hline
-  \tref{H2} & Nguyễn Sơn Hải & Swing background work and server-event handling. & 03/12/2026 & \texttt{56e6969}\\
+  \tref{H2} & Nguyễn Sơn Hải & Swing background work and server-event handling. & 03/12/2026 & \taskcommit{56e6969}\\
   \hline
-  \tref{H3} & Nguyễn Sơn Hải & SMTP sender and OpenAI-compatible assistant with test doubles. & 03/12/2026 & \texttt{69a81cd}\\
+  \tref{H3} & Nguyễn Sơn Hải & SMTP sender and OpenAI-compatible assistant with test doubles. & 03/12/2026 & \taskcommit{69a81cd}\\
   \hline
-  \tref{H4} & Nguyễn Sơn Hải & Registration, profile and password changes. Sign-in and activity logging at G1. & 06/12/2026 & \texttt{7832ed7}, \texttt{c660939}, \texttt{6a8965d}\\
+  \tref{H4} & Nguyễn Sơn Hải & Registration, profile and password changes. Sign-in and activity logging. & 06/12/2026 & \taskcommit{7832ed7}, \taskcommit{c660939}, \taskcommit{6a8965d}\\
   \hline
-  \tref{H5} & Nguyễn Sơn Hải & Friend, request, discovery and presence operations. & 08/12/2026 & \texttt{0b15817}\\
+  \tref{H5} & Nguyễn Sơn Hải & Friend, request, discovery and presence operations. & 08/12/2026 & \taskcommit{0b15817}\\
   \hline
-  \tref{H6} & Nguyễn Sơn Hải & Private and group chat history, delivery, deletion and search. & 13/12/2026 & \texttt{acef2a0}\\
+  \tref{H6} & Nguyễn Sơn Hải & Private and group chat history, delivery, deletion and search. & 13/12/2026 & \taskcommit{acef2a0}\\
   \hline
-  \tref{H7} & Nguyễn Sơn Hải & Group membership, administrator actions and activity history. & 13/12/2026 & \texttt{25bc24c}\\
+  \tref{H7} & Nguyễn Sơn Hải & Group membership, administrator actions and activity history. & 13/12/2026 & \taskcommit{25bc24c}\\
   \hline
-  \tref{H8} & Nguyễn Sơn Hải & Email reset with a rollback when SMTP fails. & 13/12/2026 & \texttt{7dc322f}\\
+  \tref{H8} & Nguyễn Sơn Hải & Email reset with a rollback when SMTP fails. & 13/12/2026 & \taskcommit{7dc322f}\\
   \hline
-  \tref{H9} & Nguyễn Sơn Hải & Spam reporting and the chat assistant. & 13/12/2026 & \texttt{fa0c8c2}\\
+  \tref{H9} & Nguyễn Sơn Hải & Spam reporting and the chat assistant. & 13/12/2026 & \taskcommit{fa0c8c2}\\
   \hline
   \tref{H10} & Nguyễn Sơn Hải & End-to-end group encryption with key rotation, local search and encrypted message reporting. & 13/12/2026 &
-    \texttt{0b2f6d4}, \texttt{1bd855f}, \texttt{9efd8c9}, \texttt{b7926ba}\\
+    \taskcommit{0b2f6d4}, \taskcommit{1bd855f}, \taskcommit{9efd8c9}, \taskcommit{b7926ba}\\
   \hline
-  \tref{H11} & Nguyễn Sơn Hải & User design, guide, screenshots and verification results. & 13/12/2026 & \texttt{b259b39}\\
+  \tref{H11} & Nguyễn Sơn Hải & User design, guide, screenshots and verification results. & 13/12/2026 & \taskcommit{b259b39}\\
   \hline
-  \tref{H12} & Nguyễn Sơn Hải & User demo clip, history evidence and UI documentation. & 13/12/2026 & \texttt{b9e39e9}\\
+  \tref{H12} & Nguyễn Sơn Hải & User demo clip, history evidence and UI documentation. & 13/12/2026 & \taskcommit{b9e39e9}\\
   \hline
-  \tref{T13} & Both members & \placeholder{combined demo, self-assessment and final zip} &
-    \placeholder{date} & \placeholder{evidence}\\
+  \tref{T13} & Both members & Submission review. The combined demo is available in Section~\ref{subsec:links}. Each member completes a separate self-assessment. & 16/12/2026 & Review date\\
   \hline
 \end{longtable}
 \endgroup
 
-\clearpage
 \subsection{Member contributions}
 \label{subsec:contributions}
 
-Contribution percentages are based on the actual workload, how complete and how
-good the work is, and participation in shared tasks. Both members agree on the
-content and the percentages before submitting the report, and the total is 100\%.
+The contribution split is 50\% each. Hải delivered the User subsystem from the
+Swing client through the account, chat, moderation and encryption services, with
+integration tests and the illustrated User guide. Trung delivered the Admin
+subsystem and its management and analytics flows, the shared TCP and database
+infrastructure, and the release build. Each member owned a subsystem through
+implementation, testing and documentation. The task and commit evidence for
+those responsibilities appears in Section~\ref{subsec:task-results}.
 
 \begin{center}
+\begin{minipage}{\linewidth}
 \small
 \setlength{\tabcolsep}{4pt}
 \captionof{table}{Member contributions in Version 2}
@@ -217,17 +220,18 @@ content and the percentages before submitting the report, and the total is 100\%
   \hline
   \rule{0pt}{1.1cm}1 & Nguyễn Sơn Hải & 24127163 &
   User subsystem, including Swing client integration, account and friend services,
-  chat, group management, end-to-end encryption, SMTP reset, moderation, AI integration and User report sections. & 50\% (draft)\\
+  chat, group management, end-to-end encryption, SMTP reset, moderation, AI integration and User report sections. & 50\%\\
   \hline
   \rule{0pt}{1.1cm}2 & Châu Vũ Trung & 24127256 &
   Shared network contract and \texttt{RpcClient}; the server base (TCP, sessions,
   role checks, events, database access, security limits); Admin subsystem
   F13--F21 on the server and in the client, with tests; release build; assembled
-  the report. & 50\% (draft)\\
+  the report. & 50\%\\
   \hline
   \multicolumn{4}{|r|}{\textbf{Total}} & \textbf{100\%}\\
   \hline
 \end{tabularx}
+\end{minipage}
 \end{center}
 
 The evidence is checked against the results in Section~\ref{subsec:task-results}

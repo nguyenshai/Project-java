@@ -1,0 +1,31 @@
+% Adapted from the 4gotten course report's page header, footer and contents.
+\newcommand{\reportbadge}[1]{%
+  \tikz[baseline=(badge.base)] \node[fill=ReportBlue,text=white,
+    font=\small\bfseries,rounded corners=4pt,inner xsep=7pt,inner ysep=3pt]
+    (badge) {#1};%
+}
+\newcommand{\reportrule}[1]{%
+  \hbox to\headwidth{\color{ReportCyan}\leaders\hrule height #1\hfill}%
+}
+\newcommand{\reportlayout}{%
+  \fancyhf{}
+  \fancyhead[L]{\reportbadge{Java Application Programming}}
+  \fancyhead[R]{\color{ReportNavy}\small\bfseries Chat System}
+  \fancyfoot[L]{\color{ReportNavy}\small\bfseries RushDL - 13 \enspace|\enspace Class 24KTPM2}
+  \fancyfoot[R]{\reportbadge{\thepage}}
+  \renewcommand{\headrulewidth}{1.2pt}
+  \renewcommand{\footrulewidth}{1.2pt}
+  \renewcommand{\headrule}{\reportrule{\headrulewidth}}
+  \renewcommand{\footrule}{\reportrule{\footrulewidth}}%
+}
+\fancypagestyle{report}{\reportlayout}
+\fancypagestyle{plain}{\reportlayout}
+
+\setcounter{tocdepth}{2}
+\renewcommand{\cftsecaftersnum}{.}
+\renewcommand{\cftsubsecaftersnum}{.}
+\cftsetindents{section}{0em}{2em}
+\cftsetindents{subsection}{2em}{3em}
+\cftsetindents{subsubsection}{5em}{3.8em}
+\setlength{\cftbeforesecskip}{7pt}
+\renewcommand{\cfttoctitlefont}{\color{ReportNavy}\Huge\bfseries}
