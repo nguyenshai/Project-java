@@ -3,13 +3,16 @@
 
 This section lists every item of the assignment~\cite{ref:assignment} with its
 function code, the screen where it is found, and its status in this submission.
-\textbf{Implemented} means the feature is available in the application.
-Password reset uses the configured SMTP service and the chat assistant uses
-the configured AI endpoint (Section~\ref{subsec:installation}). Click a column
-header on a sortable table to change the order.
+The \textbf{Done} column gives the share of the item that is implemented and
+checked. \textbf{100\%} means every part of the item is available in the
+application and a test or a live check covers it. A lower figure is explained in
+Section~\ref{subsec:code-review}, with the code that was reviewed. Password reset
+uses the configured SMTP service and the chat assistant uses the configured AI
+endpoint (Section~\ref{subsec:installation}). Click a column header on a sortable
+table to change the order.
 
 \newcommand{\fcode}[1]{\hypertarget{#1}{\texttt{#1}}}
-\newcommand{\done}{Implemented}
+\newcommand{\done}{100\%}
 
 \subsection{Administrator subsystem}
 
@@ -20,11 +23,11 @@ header on a sortable table to change the order.
   \caption{Coverage of the administrator functions}
   \label{tab:coverage-admin}\\
   \hline
-  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Status}\\
+  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Done}\\
   \hline
   \endfirsthead
   \hline
-  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Status}\\
+  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Done}\\
   \hline
   \endhead
   \fcode{F13} & 1a. List users; filter by name, username, status; sort by name, creation date &
@@ -76,11 +79,11 @@ lists and monthly charts (Figure~\ref{fig:guide-admin-period}).
   \caption{Coverage of the user functions}
   \label{tab:coverage-user}\\
   \hline
-  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Status}\\
+  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Done}\\
   \hline
   \endfirsthead
   \hline
-  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Status}\\
+  \textbf{Code} & \textbf{Assignment item} & \textbf{Where} & \textbf{Done}\\
   \hline
   \endhead
   \fcode{F01} & 1. Register an account & Register & \done\\
@@ -137,10 +140,40 @@ lists and monthly charts (Figure~\ref{fig:guide-admin-period}).
   \hline
    & 12f. Group chat & Group & \done\\
   \hline
-   & 12g. Group encryption & Group & \done\\
+   & 12g. Group encryption & Group & 95\% (\ref{subsec:code-review})\\
   \hline
 \end{longtable}
 \endgroup
+
+\subsection{Code review of the item below 100\%}
+\label{subsec:code-review}
+
+Every row of Tables~\ref{tab:coverage-admin} and~\ref{tab:coverage-user} was
+compared with the service method behind it and with the tests of
+Section~\ref{sec:testing}. Only one item stays below 100\%: its code is complete, but it has a limit that
+the tables above cannot show. Password reset by email (F04) and the AI assistant
+(F11h) are at 100\% because a member also tested them by hand with the real mail
+and AI services.
+
+\begin{center}
+\small
+\captionof{table}{The item below 100\% and the code reviewed for it}
+\label{tab:code-review}
+\begin{tabularx}{\textwidth}{|C{1cm}|C{1.1cm}|Y|L{4.2cm}|}
+  \hline
+  \textbf{Code} & \textbf{Done} & \textbf{What is missing, and why} & \textbf{Code reviewed}\\
+  \hline
+  \fcode{F12g} & 95\% &
+    Encryption, key sharing and key rotation after a removal are tested. The
+    private key is protected by the password, so after \textbf{Forgot password}
+    the user gets a new identity and cannot read old messages until an
+    administrator who can still open the key shares it again (Known limits in
+    Section~\ref{sec:testing}). &
+    \texttt{EncryptionOps}, \texttt{EncryptingUserService}; \texttt{EncryptionTest},
+    \texttt{GroupCryptoTest}\\
+  \hline
+\end{tabularx}
+\end{center}
 
 \subsection{Submission items}
 

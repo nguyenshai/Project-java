@@ -3,7 +3,13 @@
 
 \subsection{How the tests run}
 
-All tests use JUnit 5 and run with one command from the project folder:
+The project uses four kinds of automated test, all written with JUnit 5:
+\emph{unit tests} (one class with no network or database), \emph{mock tests}
+(Mockito replaces a collaborator and the test checks the calls made to it),
+\emph{integration tests} (real TCP sockets and a real PostgreSQL database), and
+\emph{UI tests} on the in-memory preview services. JaCoCo measures how much code
+they execute (Section~\ref{subsec:coverage}). Everything runs with one command from
+the project folder:
 
 \begin{verbatim}
 mvnw.cmd verify
@@ -20,7 +26,7 @@ test run below loaded PostgreSQL fixtures and executed all database tests.
 
 \begin{center}
 \small
-\captionof{table}{Automated tests by module on the User integration branch}
+\captionof{table}{Automated tests by module}
 \label{tab:tests}
 \begin{tabularx}{\textwidth}{|L{2.6cm}|C{1.4cm}|Y|}
   \hline
@@ -32,7 +38,7 @@ test run below loaded PostgreSQL fixtures and executed all database tests.
     still arrive; one message over the size or object limit, or a class from
     outside the project, is refused.\\
   \hline
-  \texttt{server} & 211 &
+  \texttt{server} & 229 &
     Network: a call without sign-in gets \texttt{NOT\_SIGNED\_IN}, a call with the
     wrong role gets \texttt{FORBIDDEN}, events reach the right sessions, a lock
     closes the user's sessions, a full round trip over a real socket.
@@ -43,21 +49,43 @@ test run below loaded PostgreSQL fixtures and executed all database tests.
     \texttt{SignInGuard}: the fifth wrong try blocks only that address, the block
     ends after 15 minutes, and a right password resets the count.\\
   \hline
-  \texttt{admin-client} & 64 &
+  \texttt{admin-client} & 66 &
     Every screen on the in-memory \texttt{PreviewAdminService}: navigation, column
     names, filters, add and edit forms with field errors, lock and unlock shared by
     all screens, the year picker, and replies that arrive late.\\
   \hline
-  \texttt{user-client} & 65 & Preview navigation and forms,
+  \texttt{user-client} & 69 & Preview navigation and forms,
     chat search and reporting controls, group permissions, background calls and
     Swing updates after server events and decryption of bundled sample data.\\
   \hline
-  \textbf{Total} & \textbf{363} & \\
+  \textbf{Total} & \textbf{387} & \\
   \hline
 \end{tabularx}
 \end{center}
 
-On 16 December 2026, \texttt{mvnw.cmd verify} completed with 363 tests, 0 failures, 0 errors and 0 skipped on the User integration branch.
+On 19 December 2026, \texttt{mvn verify} completed with 387 tests, 0 failures and
+0 errors. It ran in a Docker container (JDK 21, no screen) against a PostgreSQL 17
+container, so the database tests were not skipped. Three \texttt{user-client}
+tests open real windows and skip themselves when no screen is present; they pass on
+a developer's desktop.
+
+\subsection{Mock tests}
+\label{subsec:mock-tests}
+
+Mockito (with its JUnit 5 extension) builds mocks of interfaces and classes that the
+unit under test depends on. A mock test needs no socket and no database, and can
+check \emph{how} a unit talks to its neighbours:
+
+\begin{itemize}
+  \item \texttt{EventHubMockTest} mocks \texttt{Session}. It checks that
+    \texttt{publish} reaches every session of one account and no other, that
+    \texttt{kick} posts the reason before closing the session (verified with
+    \texttt{InOrder}), and that an unregistered session receives nothing.
+  \item \texttt{PasswordResetMockTest} mocks \texttt{Db}, \texttt{AccountDao} and
+    \texttt{Mailer}. It checks that an empty or malformed address is refused with a
+    field error and that none of the three mocks is touched
+    (\texttt{verifyNoInteractions}).
+\end{itemize}
 
 \subsection{Test doubles and integration checks}
 \label{subsec:test-doubles}
@@ -78,9 +106,44 @@ The following test classes isolate the two external service dependencies:
     that the service blocks AI calls in encrypted or closed conversations.
 \end{itemize}
 
-The 16 December run verified these integrations with local test doubles. A run
-against the team's SMTP and AI providers requires the corresponding deployment
-configuration. The external run results are pending.
+The 16 December run verified these integrations with local test doubles. A member
+then tested password reset by email (F04) and the AI assistant (F11h) by hand with
+the real SMTP and AI providers, and both worked correctly.
+
+\subsection{Code coverage}
+\label{subsec:coverage}
+
+JaCoCo 0.8.14 records which lines and branches run during \texttt{verify} and
+writes one HTML report per module
+(\texttt{src/<module>/target/site/jacoco/index.html}). A line is covered when at
+least one instruction on it ran; a branch is one outcome of an \texttt{if} or
+\texttt{switch}.
+
+\needspace{10\baselineskip}
+\begin{center}
+\small
+\captionof{table}{Code coverage by module, 19 December 2026}
+\label{tab:coverage}
+\begin{tabular}{|L{3cm}|C{3cm}|C{3cm}|C{3cm}|}
+  \hline
+  \textbf{Module} & \textbf{Lines} & \textbf{Branches} & \textbf{Methods}\\
+  \hline
+  \texttt{common} & 62.6\% (154/246) & 65.6\% (40/61) & 41.1\% (39/95)\\
+  \hline
+  \texttt{server} & 94.4\% (2491/2639) & 82.1\% (1033/1258) & 97.6\% (639/655)\\
+  \hline
+  \texttt{admin-client} & 87.2\% (1818/2084) & 70.9\% (506/714) & 84.6\% (461/545)\\
+  \hline
+  \texttt{user-client} & 78.4\% (2827/3607) & 62.5\% (926/1481) & 74.0\% (497/672)\\
+  \hline
+\end{tabular}
+\end{center}
+
+Each module is measured only by its own tests. The \texttt{common} module is also
+used by every server and client test, so its real coverage is higher than the table
+shows. On the server the least-covered classes are \texttt{ServerApp} (the start-up
+class) and \texttt{EncryptionOps}; the three window tests skipped in the Docker run
+also lower the \texttt{user-client} figure.
 
 \subsection{Live application checks}
 
@@ -125,6 +188,70 @@ cover the main service paths for these scenarios as well.
 \end{longtable}
 \endgroup
 
+\subsection{Scripted live run against the real server}
+\label{subsec:live-run}
+
+On 19 December 2026 the release \texttt{server.jar} was started in a Docker
+container against its own PostgreSQL database loaded with \texttt{create\_database.sql}
+and \texttt{sample\_data.sql}. A small Java program (not part of the repository)
+used \texttt{RpcClient} to open several signed-in sessions at once over real TCP
+sockets and to run the flows below. It checks the server, the network layer and the
+database together; it does not drive the Swing windows, and it leaves out password reset by
+email and the AI assistant, which were tested by hand with real providers
+(Section~\ref{subsec:test-doubles}).
+
+\begingroup
+\small
+\begin{longtable}{|C{0.9cm}|L{3.3cm}|L{\dimexpr\textwidth-5.4cm-8\tabcolsep-5\arrayrulewidth\relax}|C{1.2cm}|}
+  \caption{Scripted live flows (19 December 2026)}
+  \label{tab:live-run}\\
+  \hline
+  \textbf{No.} & \textbf{Flow} & \textbf{Observed result} & \textbf{Result}\\
+  \hline
+  \endfirsthead
+  \hline
+  \textbf{No.} & \textbf{Flow} & \textbf{Observed result} & \textbf{Result}\\
+  \hline
+  \endhead
+  L1 & Live chat (F11a) &
+  \texttt{mayachen} sent a message to \texttt{noahp}. \texttt{noahp}'s session got
+  a \texttt{MESSAGE} event after 103~ms without asking, and the message was in his
+  history. & Pass\\
+  \hline
+  L2 & Admin locks an online user (F13c) &
+  \texttt{lockUser} on \texttt{noahp}: his open session got
+  \texttt{ACCOUNT\_LOCKED} and the connection closed; a new sign-in was refused
+  (``locked by an administrator''); after \texttt{unlockUser} sign-in worked. & Pass\\
+  \hline
+  L3 & Role checks &
+  User \texttt{avab} calling an \texttt{AdminService} method got \texttt{FORBIDDEN};
+  an anonymous client got \texttt{NOT\_SIGNED\_IN} for both services. & Pass\\
+  \hline
+  L4 & Register and sign in (F01, F02) &
+  A new account was registered and then signed in on a new connection. & Pass\\
+  \hline
+  L5 & Sign-in limit &
+  Five wrong passwords were answered ``Incorrect username or password''; the sixth
+  closed the connection, and a correct password from the same address was then
+  refused (``Too many wrong tries from this computer'', 15 minutes). & Pass\\
+  \hline
+  L6 & Group flow (F12) &
+  \texttt{mayachen} created a group with two others, renamed it, added a member
+  and made \texttt{noahp} an admin (4 members, 2 admins). \texttt{noahp} received a
+  group message by event; \texttt{AdminService.listGroups} showed the renamed
+  group. & Pass\\
+  \hline
+  L7 & Dropped connection &
+  \texttt{avab} closed the socket without signing out; his friend
+  \texttt{mayachen} received a \texttt{PRESENCE} event for him. & Pass\\
+  \hline
+\end{longtable}
+\endgroup
+
+All seven flows passed. The run was done by the team's AI assistant (Claude Code)
+under the instruction of a member, and the server and database were removed
+afterwards.
+
 \subsection{Known limits}
 
 \begin{itemize}
@@ -132,6 +259,7 @@ cover the main service paths for these scenarios as well.
     computer share the count (Section~\ref{subsubsec:server}).
   \item After password reset, old history stays unreadable if the new identity has no share for that version.
     Recovery of the active key requires an administrator who can still open it.
-  \item An unexpected disconnect does not emit a friend presence event. Several
-    short calls still run on the Swing event dispatch thread.
+  \item Several short calls still run on the Swing event dispatch thread.
+    (A dropped connection does tell friends the person went offline; a server
+    test in \texttt{FriendsTest} covers it.)
 \end{itemize}
